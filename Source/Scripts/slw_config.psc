@@ -153,16 +153,35 @@ EndEvent
 ; (adoptBarsIfReady), and whichever comes first switches the mod on; the
 ; other finds the flag spent. Gives up quietly when iWant is not installed;
 ; the event covers the next load then.
+;
+; Either way the switch waits until iWant has been quiet for
+; AUTO_ENABLE_SETTLE_S (3.4.7). On a new game iWant Widgets can send its
+; reset twice at once, and iWant Status Bars then runs two _reset()s side by
+; side, each ending in a ready event. One that started before the other set
+; barsInitialized builds every bar and icon array again, so a switch on the
+; first ready event lost its icons, or the Default preset's bar layout
+; (skipped while isReady() was false, or written over), at random. Every
+; ready event pushes the switch out again (autoEnableWhenSettled).
 Float Property AUTO_ENABLE_POLL_S = 10.0 AutoReadOnly Hidden
 Int Property AUTO_ENABLE_POLLS = 18 AutoReadOnly Hidden
+Float Property AUTO_ENABLE_SETTLE_S = 5.0 AutoReadOnly Hidden
 Int _autoEnablePolls = 0
 
 Event OnUpdate()
 	If !_autoEnablePending || !slw_stopped
 		Return
 	EndIf
-	If widget_controller.adoptBarsIfReady()
-		autoEnableIfPending()
+	slw_widget_controller wc = widget_controller
+	If wc.adoptBarsIfReady()
+		; half a second of slack: the update fires about as late as it was asked
+		If wc.secondsSinceBarsReady() >= AUTO_ENABLE_SETTLE_S - 0.5 && wc.iBars.isReady()
+			autoEnableIfPending()
+			Return
+		EndIf
+		_autoEnablePolls += 1
+		If _autoEnablePolls < AUTO_ENABLE_POLLS
+			RegisterForSingleUpdate(AUTO_ENABLE_SETTLE_S)
+		EndIf
 		Return
 	EndIf
 	_autoEnablePolls += 1
@@ -170,6 +189,16 @@ Event OnUpdate()
 		RegisterForSingleUpdate(AUTO_ENABLE_POLL_S)
 	EndIf
 EndEvent
+
+; The controller's ready handler, on every iWant ready event: the first run
+; switches on AUTO_ENABLE_SETTLE_S after the last one (a pending single
+; update is replaced, so each event pushes it out), not on the first. A spent
+; poll is armed again: every event earns one more look.
+Function autoEnableWhenSettled()
+	If _autoEnablePending && slw_stopped
+		RegisterForSingleUpdate(AUTO_ENABLE_SETTLE_S)
+	EndIf
+EndFunction
 
 Function _ensureSlotToggles()
 	; Player (slot 0) defaults every sub-toggle on. NPCs default to a curated
@@ -1769,8 +1798,8 @@ Function _editorRequestEnabled(Bool enable)
 EndFunction
 
 ; The first time the mod runs (OnInit set the flag: a new game, or the mod
-; added to a save) it switches itself on here, called when iWant Status Bars
-; announces it is up: icons registered before that are lost for the session,
+; added to a save) it switches itself on here, called once iWant Status Bars
+; has announced it is up and gone quiet (OnUpdate): icons registered before that are lost for the session,
 ; which is why the menu's switch waits for the same event. The shipped Default
 ; settings preset is applied first, stored only while the mod is stopped, and
 ; the enable flow sets the modules up from it. A missing preset file changes

@@ -391,7 +391,15 @@ Added in 2.3.0, never run in game when written. Set the update interval to 60 s 
 | 26.5 | P1 | SettingsPresets/Default.json removed, new game | One log line about the missing preset; the mod still switches on with its code defaults | applySettingsPreset, loadSettingsPreset |
 | 26.6 | P2 | New game without SKSE Menu Framework | The mod switches on all the same; the MCM says the framework is missing; no way to change settings | autoEnableIfPending |
 | 26.7 | P2 | iWant Status Bars not installed, new game | Nothing happens: the poll gives up after about three minutes without a log line; installing it later switches the mod on at the next load | slw_config.OnUpdate, OniWantStatusBarsReady |
-| 26.8 | P1 | The ready event missed on the first run (no way to force it; look for the log line) | Within 10 s of the bars being ready the poll adopts them by form (log "iBars adopted by form") and the mod switches on; when the event did arrive the poll logs nothing and stops | adoptBarsIfReady, slw_config.OnUpdate |
+| 26.8 | P1 | The ready event missed on the first run (no way to force it; look for the log line) | Within 10 s of the bars being ready the poll adopts them by form (log "iBars adopted by form") and the mod switches on 5 s later (3.4.7); when the event did arrive the poll logs nothing and stops | adoptBarsIfReady, slw_config.OnUpdate |
+
+### 26b. The first run waits for iWant to settle (3.4.7)
+
+| # | P | Scenario | Expected | Scripts |
+|---|---|----------|----------|---------|
+| 26.9 | P0 | New game, five times in a row (quit to the main menu between them) | Every time: the icons appear, laid out as the Default preset places the bars; the log's "first run" line comes 5 s or more after the last "iBars ready" line before it; Papyrus.0.log shows no iWant `_reset()` running between that "first run" line and "reloading widgets" | slw_config.OnUpdate, autoEnableWhenSettled, slw_widget_controller.secondsSinceBarsReady |
+| 26.10 | P1 | New game; iWant sends a further ready event within 5 s of the first (two "iBars ready" lines close together) | One "first run" line, 5 s after the last of them, not after the first | autoEnableWhenSettled |
+| 26.11 | P2 | Save within 5 s of the first "iBars ready" line of a new game, load it in a fresh game session | The mod switches on 5 s after the load's "iBars ready" line; once only | secondsSinceBarsReady (stamp from the old session reads as 0) |
 
 ## 27. Stages seated on their return (3.4.6)
 

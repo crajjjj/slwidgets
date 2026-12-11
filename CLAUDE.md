@@ -38,7 +38,10 @@ produces a `.pex` that mismatches at runtime with no compile-time warning:
   `SexlabRegistry` (SexLab P+), so a P+ `Source\Scripts` folder must be
   imported AFTER classic SexLab (classic keeps winning the shared script
   names, as before); without it Pyro fails with "variable SexLabRegistry is
-  undefined" in FWSystem.psc (3.4.5 build).
+  undefined" in FWSystem.psc (3.4.5 build). Since BF 3.6.10 its
+  `FWPCBirth` names `PCB_Controller`, a hand-written header in
+  `build\PCBirth 1.0\Scripts\Source` (the BF ppj imports the same folder);
+  without it Pyro fails with "unknown type pcb_controller" (3.4.7 build).
 
 ### Release archive (3.4.0+: one FOMOD)
 
@@ -126,10 +129,22 @@ Maintenance (the dependency check). The mod starts disabled
 (`slw_stopped = True`) and, since 3.4.5, switches itself on ONCE per install:
 `slw_config.OnInit` (a new game, or the mod added to a save; a save that has
 the script never runs it again, so one switched off by hand stays off) sets
-`_autoEnablePending`, and the controller's `OniWantStatusBarsReady` handler
-calls `config.autoEnableIfPending()`, which applies the shipped Default
+`_autoEnablePending`, and `slw_config.OnUpdate` calls
+`autoEnableIfPending()`, which applies the shipped Default
 settings preset (stored only, the mod still stopped) and runs the menu's
-enable flow (`_editorRequestEnabled(True)`). It hangs off the ready event
+enable flow (`_editorRequestEnabled(True)`), once iWant has sent no ready
+event for 5 s (`AUTO_ENABLE_SETTLE_S`, 3.4.7): the controller's
+`OniWantStatusBarsReady` handler stamps `_barsReadyAt` and calls
+`config.autoEnableWhenSettled()`, which pushes the single update out again.
+Until 3.4.6 the switch ran on the FIRST ready event, and a new game failed
+at random (reports after an SKSE Menu Framework update, which only
+coincided): iWant Widgets can send its reset twice at once, so iWant Status
+Bars runs two `_reset()`s side by side, each ending in a ready event, and
+one that checks `barsInitialized` before the other has set it builds every
+bar and icon array again. The switch then lost its icons, or the Default
+preset's bar layout (`_loadLayoutSettings` skips while `isReady()` is false),
+seen in nefaram's Papyrus log of 2026-12-10 (two resets at 01:00:19, the
+switch at 01:00:21 while the second still ran). It hangs off the ready event
 because icons registered before iWant is up are lost for the session, the
 same reason the menu's switch waits for it, and `iBars` is only ever set
 from that event (iWant re-sends it on every load, so a missed one costs a
@@ -433,6 +448,7 @@ Script properties filled via the Creation Kit (CK) in the ESP/ESM must NOT be re
 | `fomod/` | 3.4.0: `info.xml` (version stamped by the packager), `ModuleConfig.xml` (Core + the icon style choice), `ring.png` / `classic.png` / `diamond.png` previews |
 | `tools/esp/SlwEsp/` | Mutagen (dotnet 9) tool that registers module scripts in `SLWidgets.esp` (script on the modules quest + object property on `slw_config`); idempotent, keeps a `.bak` |
 | `build_willpower_icon.py` | Draws the classic brain icon of the willpower bar into `art/classic/library/slove/`; the shipped one comes from `build_icons.py` |
+| `build_aio_pack.py` | The SL Widgets pack for Needs Widget AIO 3.0+ (its own `VERSION`, a separate download): every glyph in `art/ring/glyphs` traced into a vector SWF picture `Interface/NeedsWidget/icons/<icon>_slw-<name>.swf` (64-unit canvas, glyph fitted to 52, white over three dark halo bands, the format of AIO's own pictures; AIO lists them per icon by the part before `_`), plus three styles `SKSE/Plugins/NeedsWidget/Styles/slw_ring` / `slw_diamond` / `slw_classic.ini` with their frame SWFs, sized and coloured from `build_icons`' constants and ramps (`bOwnColors = 1`). Writes `Build/aio/` and `Build/SLWidgets AIO Pack <ver>.zip`; every SWF is read back and compared before zipping; `--sheet` writes `Build/aio-pack-preview.png`. Needs numpy + scipy on top of Pillow + resvg-py. The `PICTURES` table maps glyphs to AIO icons |
 | `Interface/Translations/SLWidgets_*.txt` | MCM translation strings (10 languages) |
 
 ## Module Pattern

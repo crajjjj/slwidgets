@@ -156,8 +156,24 @@ Bool Function adoptBarsIfReady()
 	iBars = bars
 	_iBarsApiProbed = False
 	_iBarsApiOk = False
+	; the first run waits from here as it would from an event
+	_barsReadyAt = Utility.GetCurrentRealTime()
 	WriteLog("WidgetController: iBars adopted by form, the ready event did not deliver them")
 	Return True
+EndFunction
+
+; Real seconds since iWant last said its bars are ready (the event, or the
+; adoption above), for the first run's wait (slw_config.OnUpdate). 0 when
+; not seen yet, or the stamp is from an earlier session (real time starts
+; again near 0 with the game; iWant's event on the load stamps it anew).
+Float _barsReadyAt = 0.0
+
+Float Function secondsSinceBarsReady()
+	Float now = Utility.GetCurrentRealTime()
+	If _barsReadyAt <= 0.0 || now < _barsReadyAt
+		Return 0.0
+	EndIf
+	Return now - _barsReadyAt
 EndFunction
 
 ; True when iWant Status Bars exposes the 2.10 API (GetAPIVersion 4). The
@@ -230,6 +246,9 @@ EndFunction
 ;init ibars
 Event OniWantStatusBarsReady(String eventName, String strArg, Float numArg, Form sender)
 	If eventName == STATUS_BARS_EVENT_NAME
+		; stamped first, before any call out: another iWant _reset() may still
+		; be running, and its own event comes later (slw_config.OnUpdate)
+		_barsReadyAt = Utility.GetCurrentRealTime()
 		iBars = sender As iWant_Status_Bars
 		; The bars instance (or the installed bars script) may have changed —
 		; e.g. the user changed Status Bars version mid-save. Re-probe.
@@ -241,7 +260,7 @@ Event OniWantStatusBarsReady(String eventName, String strArg, Float numArg, Form
 			config.loadPreset(config.activePreset)
 			_restoreNpcLabelsAndIcons()
 			_reloadIconsOnce()
-			config.autoEnableIfPending()
+			config.autoEnableWhenSettled()
 		else
 			WriteLog("WidgetController: iBars cast failed from sender", 2)
 		endif
