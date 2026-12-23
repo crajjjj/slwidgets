@@ -12,9 +12,9 @@ Pre-release checklist. Each scenario should be verified in-game or by code inspe
 |---|---|----------|----------|---------|
 | 1.1 | P0 | Fresh install — new save | `slw_system_alias.onPlayerLoadGame()` fires, `moduleSetup()` runs all 8 modules, `startUpdates()` begins polling | slw_system_alias, slw_config |
 | 1.2 | P0 | Existing save — reload | `onPlayerLoadGame` re-runs `moduleSetup()` + `startUpdates()`, all previously detected plugins re-detected | slw_system_alias |
-| 1.3 | P0 | iWant Status Bars ready event | `OniWantStatusBarsReady` captures `iBars` reference, `isLoaded()` returns true | slw_widget_controller |
-| 1.4 | P1 | iWant Status Bars not installed | `iBars` remains None, `isLoaded()` returns false, no script errors | slw_widget_controller |
-| 1.5 | P1 | iWant Status Bars loads after SLW | `RegisterForModEvent` persists, late `iWantStatusBarsReady` event still captured | slw_widget_controller |
+| 1.3 | P0 | Status bars come up (4.0.0) | The log has "Bars: ready"; `isLoaded()` is true; the icons load a few seconds later | slw_bars, slw_widget_controller.onBarsReady |
+| 1.4 | P1 | iWant Status Bars not installed (4.0.0) | Everything works; no script errors about it | slw_bars |
+| 1.5 | P1 | `SLWidgetsMenu.dll` removed | No icons, no script error flood; the MCM Maintenance page shows the status bar engine as missing | slw_bars.isReady |
 
 ## 2. MCM (read-only since 3.3.0) and the SKSE menu's General page
 
@@ -27,7 +27,7 @@ Pre-release checklist. Each scenario should be verified in-game or by code inspe
 | 2.5 | P1 | Reset modules (mod enabled) | Served by the next update pass: `moduleReset` + `moduleSetup`; a newly installed mod is detected | requestModuleRecheck |
 | 2.6 | P1 | MCM Maintenance dependency list | All `isXxxReady()` checks display OK/Not Found correctly for installed mods | slw_menu |
 | 2.7 | P1 | Color Preset choice | Colours change after the next update pass reloads the icons | requestReload |
-| 2.8 | P1 | Add icon placeholder | A transparent placeholder icon takes an iWant bar seat | LoadEmptyIcon |
+| 2.8 | P1 | Add icon placeholder, twice; save, load; then Remove icon placeholders (4.0.0) | Each takes the next free place of a player bar and still holds it after the load; removing them frees both places and the bar closes up | addPlaceholder, removePlaceholders, _loadPlaceholders |
 
 ## 3. User Settings Persistence
 
@@ -148,7 +148,7 @@ Pre-release checklist. Each scenario should be verified in-game or by code inspe
 | 11a.19 | P1 | Update a save from before the icon | Its switch on the Toggles page is on; switched off, saved and loaded it stays off | slw_config `_defaultNewSwitches` |
 | 11a.14 | P1 | SunHelm need switched off in SunHelm's MCM | That need's icon disappears; switched back on, it returns | slw_module_sunhelm |
 | 11a.15 | P0 | No SunHelm installed | No link errors for slw_module_sunhelm in the Papyrus log; the four toggles greyed | slw_module_sunhelm, slw_interface_sunhelm |
-| 11a.16 | P1 | NPC page | All three slots show every option (slots 2 and 3 in the right column) | slw_menu |
+| 11a.16 | P1 | NPC Tracking page | Every one of the eight slots shows every option | slw_menu |
 | 11a.17 | P1 | NPC slot with Dirtiness on, NPC not loaded | The NPC's icon goes to that slot's bar, not the player's, and takes preset colours | slw_util.loadStageIcon |
 | 11a.12 | P2 | Settings preset round trip | The 13 new keys and `npc.N.dirt/wet/baby` save and load | slw_config |
 | 11a.13 | P1 | Archive | One FOMOD. The Ring option shows every icon in the ring style with the ramp Default preset; the Classic option the old art for the pre-3.0.0 sets and the generated classic look for the 13 newer ones, with the classic Default / HideEmpty presets (empty stages faint). Both options install the same file set (`build_release.py` refuses otherwise); reinstalling with the other option swaps every texture. The MCM colour preset list shows the four shipped presets either way | build_release.py, fomod/ |
@@ -181,7 +181,7 @@ Pre-release checklist. Each scenario should be verified in-game or by code inspe
 | 12.2 | P0 | Stopped state halts updates | `config.slw_stopped = true` causes `OnUpdate` to return immediately | slw_widget_controller |
 | 12.3 | P1 | Module ordering | All 8 modules updated sequentially in fixed order (SLA, Apropos, FHU, MME, SLP, Pregnancy, PAF, Defeat) | slw_config |
 | 12.4 | P1 | Widget reload | `reloadWidgets()` calls each module's `onWidgetReload(iBars)` — resets `_prv` state, reloads icons | slw_widget_controller |
-| 12.5 | P2 | Empty icon utility | `loadEmptyIcon()` creates placeholder icons for bar alignment, increments index, returns -1 when full | slw_widget_controller |
+| 12.5 | P2 | Placeholders with the player bars full | No placeholder is added and none is counted | slw_widget_controller.addPlaceholder |
 
 ## 13. State Change Detection Pattern
 
@@ -309,25 +309,25 @@ Added in 2.3.0, never run in game when written. Set the update interval to 60 s 
 |---|---|----------|----------|---------|
 | 20.1 | P0 | Framework absent | `SLWidgetsMenu.log` says the page is disabled; the mod and its MCM behave as before | plugin/Env.cpp, Menu.cpp |
 | 20.2 | P0 | Open the page with a game loaded | The sliders show the values iWant's MCM and the SL Widgets MCM hold; status "Layout read." | slw_bridge, slw_widget_controller.editorLayout |
-| 20.3 | P0 | Drag X of bar 0 | The bar's icons follow during the drag (every 150 ms) and land where the slider stops; iWant's MCM shows the new X | editorSetBarPos |
+| 20.3 | P0 | Drag X of bar 0 | The bar's icons follow during the drag (every 150 ms) and land where the slider stops; Refresh reads the same X | editorSetBarPos |
 | 20.4 | P0 | Size and orientation of a bar | Applied on release / on pick; icons resize, the bar takes the shape; an orbit's center icon is double | editorSetBarSize, editorSetBarType |
 | 20.5 | P0 | NPC cluster X, Y, spacing | Applied on release; all six NPC bars and the name labels follow; the NPC Tracking sliders show the new values | editorSetNpcGroup, editorSetNpcSpacing |
 | 20.6 | P1 | Meter stack X, Y, scale | Applied on release; the stack rebuilds within a second and shows its 30 s preview at the new place | editorSetMeters |
 | 20.7 | P1 | Close the menu mid-drag (Esc) | The last value is written anyway | Page::OnMenuClosed |
-| 20.8 | P1 | Change a bar in iWant's MCM, then Refresh | The page shows the new value | Bridge::RequestLayout |
+| 20.8 | P1 | Load a preset with another layout on the Presets page, go back to Positions | The page shows the new values | Bridge::RequestLayout |
 | 20.9 | P1 | Open at the main menu (no game) | The page says SL Widgets is not running; nothing is written | slw_bridge.GetLayout |
 | 20.10 | P1 | Old slw_bridge.pex under a new DLL | The page names the mismatch; no crash | Bridge.cpp |
 | 20.11 | P2 | Load a game with the page left open | The layout is dropped and read again when the page comes up | main.cpp OnVmReset |
 | 20.12 | P0 | Bar 0 > Icons: ^ / v on an icon (3.3.0) | The icon swaps places with its neighbour on the HUD; the list shows the new order after a read | editorMoveIconInBar |
 | 20.13 | P0 | Bar 0 > Icons: to 1 | The icon leaves bar 0 and appears at the end of bar 1, sized to bar 1 | editorMoveIconToBar |
 | 20.14 | P1 | A target bar with ten icons | Its to N button is greyed; the script refuses a move there anyway | _nextFreeBarPosition |
-| 20.15 | P2 | Move an SL Widgets icon, switch it off and on | It returns to the first free place (expected: moves do not stick) | iWant loadIcon |
-| 20.16 | P0 | Icon spacing: slider to 100 and release (3.4.1) | Every line bar closes up to icons edge to edge (player bars, NPC bars, other mods' bars); circles unchanged; the slider reads 100 after the read-back | editorSetIconSpacing, slw_bridge.SetIWantIconStep |
-| 20.17 | P0 | Save, load that save | The spacing is still 100 (iWant saved it); **iWant default** puts 150 back and greys itself | iWant's BAR_SPACING_PERCENTAGE |
+| 20.15 | P1 | Move an icon to another bar, switch it off and on; save and load (4.0.0) | It returns to the place it was moved to, both times | slw_bars._pins, Engine::PickSeat |
+| 20.16 | P0 | Icon spacing: slider to 100 and release (3.4.1) | Every line bar closes up to icons edge to edge (player and NPC bars); circles unchanged; the slider reads 100 after the read-back | editorSetIconSpacing, slw_bridge.SetIWantIconStep |
+| 20.17 | P0 | Save, load that save | The spacing is still 100 ; **iWant default** puts 150 back and greys itself | slw_bars.setSpacing |
 | 20.18 | P1 | Save a preset at 120, set 150, load the preset | The spacing returns to 120; a preset saved before 3.4.1 leaves the spacing alone | _saveLayoutSettings, _loadLayoutSettings (`bars.spacing`) |
 | 20.19 | P2 | Papyrus log after opening the page | No "unbound native" line for GetIWantIconStep / SetIWantIconStep | Natives.cpp, slw_bridge.hasNatives |
 | 20.20 | P0 | Dirty with Bathing in Skyrim (icon past stage 0); set bar 0 to Line extending up, close the menu, bathe (3.4.2) | The dirt icon fades to Clean in its place in the up line, never at the bar's old left-line spot | _placeAfterLayoutChanges, _placeIdleStages |
-| 20.21 | P1 | Same with X / Y of the bar, a circle bar, an icon moved to another bar, the spacing slider, a switch turned off ahead of the icon, and the same edit in iWant's own MCM | A stage that comes up after the change appears at the icon's place | slw_bridge.GetIWantBarSignatures |
+| 20.21 | P1 | Same with X / Y of the bar, a circle bar, an icon moved to another bar, the spacing slider, a switch turned off ahead of the icon | A stage that comes up after the change appears at the icon's place | slw_bridge.GetIWantBarSignatures |
 | 20.22 | P1 | Same in an auto-hide bar (Show on change), waiting until the bar has faded before the edit | The icon's next change shows it at the new place | _barFadedOut |
 | 20.23 | P2 | Scripts 3.4.2 under a 3.4.1 DLL | Nothing placed, no "unbound native" line for the layout natives; the old behaviour | slw_bridge.hasLayoutNatives |
 
@@ -354,7 +354,7 @@ Added in 2.3.0, never run in game when written. Set the update interval to 60 s 
 |---|---|----------|----------|---------|
 | 23.1 | P0 | Presets page lists the files | Every `SettingsPresets/*.json`, the active one marked | slw_config.editorPresets |
 | 23.2 | P0 | Save as new "Test", move bar 0 and the NPC cluster, load "Test" | Status Saved, then Loaded; bar 0 and the cluster return; the icons reload once | SavePreset, requestPresetLoad, applySettingsPreset, _loadLayoutSettings |
-| 23.3 | P0 | Load a preset saved before 3.2.0 (no layout keys), with bar 0 at size 120 set in iWant's MCM | Switches applied; bars and cluster stay exactly where and as they are | _presetInt |
+| 23.3 | P0 | Load a preset saved before 3.2.0 (no layout keys), with bar 0 at size 120 | Switches applied; bars and cluster stay exactly where and as they are | _presetInt |
 | 23.4 | P1 | MCM General > Settings Preset load | Same result as the SKSE menu load (both call applySettingsPreset) | slw_menu, slw_config |
 | 23.5 | P1 | Save as new with a name holding `\` or `..` | Refused on the page; the bridge refuses it too | PresetsPage ValidName, slw_bridge._isPresetName |
 | 23.6 | P1 | Load a preset while the mod is disabled | Values stored at once, modules stay off; enabling the mod shows the preset | requestPresetLoad, applySettingsPreset |
@@ -375,7 +375,7 @@ Added in 2.3.0, never run in game when written. Set the update interval to 60 s 
 | 24.7 | P1 | Custom label typed, Enter | The label shows the text; empty returns the name | setNpcCustomLabel, refreshNpcLabel |
 | 24.8 | P2 | A row with a value changed in another page, then Refresh | The page shows the new value | Bridge::Request |
 | 24.9 | P0 | Mod enabled off and on again within a second | One flow at a time; the mod ends enabled with its icons (the last switch wins) | _editorRequestEnabled |
-| 24.10 | P0 | Right after a load, before iWant is up | Mod enabled is greyed out; once iWant is up it can be switched on and the icons load | editorGeneral canSwitch |
+| 24.10 | P0 | Right after a load, before the bars are up | Mod enabled is greyed out; once they are up it can be switched on and the icons load | editorGeneral canSwitch |
 | 24.11 | P1 | Clear Slot while that NPC's icons update | Icons and label go once; no stray label stays | requestNpcRelease, _updatePass |
 | 24.12 | P1 | Pick Hotkey > Set, then the Presets page, type a name | The name keeps every letter; the hotkey is unchanged | kCaptureGraceMs |
 | 24.13 | P1 | Type a custom label, close the menu without Enter | The label is written anyway | FlushText |
@@ -404,7 +404,7 @@ Added in 2.3.0, never run in game when written. Set the update interval to 60 s 
 | 26.4 | P1 | Switch the mod off in the SKSE menu, save, load | Stays off: the flag is spent | _editorSetEnabled clears the flag |
 | 26.5 | P1 | SettingsPresets/Default.json removed, new game | One log line about the missing preset; the mod still switches on with its code defaults | applySettingsPreset, loadSettingsPreset |
 | 26.6 | P2 | New game without SKSE Menu Framework | The mod switches on all the same; the MCM says the framework is missing; no way to change settings | autoEnableIfPending |
-| 26.7 | P2 | iWant Status Bars not installed, new game | Nothing happens: the poll gives up after about three minutes without a log line; installing it later switches the mod on at the next load | slw_config.OnUpdate, OniWantStatusBarsReady |
+| 26.7 | P2 | iWant Widgets not installed, new game | Nothing happens: the poll gives up after about three minutes without a log line; installing it later switches the mod on at the next load | slw_config.OnUpdate, onBarsReady |
 | 26.8 | P1 | The ready event missed on the first run (no way to force it; look for the log line) | Within 10 s of the bars being ready the poll adopts them by form (log "iBars adopted by form") and the mod switches on 5 s later (3.4.7); when the event did arrive the poll logs nothing and stops | adoptBarsIfReady, slw_config.OnUpdate |
 
 ### 26b. The first run waits for iWant to settle (3.4.7)
@@ -421,8 +421,20 @@ Added in 2.3.0, never run in game when written. Set the update interval to 60 s 
 |---|---|----------|----------|---------|
 | 27.1 | P0 | A line bar with three or more icons, stock Flash widgets; one icon goes up a stage and back (dirt 0-1-0 by `set BiS_Dirtiness` or a bath, arousal down a step) | The returning stage fades in at its own seat; the icons after it never move; nothing lands on a neighbour | slw_base_module.setIconStatus |
 | 27.2 | P0 | The same with iWantWidgetsPrisma | The same, with the snap instead of the fade | slw_base_module.setIconStatus |
-| 27.3 | P1 | The HideEmpty colour preset, an icon back to stage 0 | The bar closes up over it (its alpha is 0, iWant's Skip Hidden Icons); the next stage up opens the seat again | setIconStatus (alpha 0 skip) |
-| 27.4 | P1 | Another mod's iWant icon back to a stage it showed before (iWant's own example script, or any mod on the bars) | Comes up on its neighbour for about 0.3 s, then the bars redraw and it sits in its seat | slw_widget_controller.OniWantIconStatusChange |
-| 27.5 | P1 | An auto-hide bar (iWant's Show on change) with Skip Hidden Icons on | The changed icon shows at the bar's anchor at once, no jump 0.3 s later | setIconStatus, OniWantIconStatusChange |
-| 27.6 | P2 | The 3.4.1 DLL with the 3.4.6 scripts | 27.1 still holds (the raise runs without the stage read) | slw_bridge.hasLayoutNatives |
-| 27.7 | P2 | Mod disabled in the SKSE menu | Another mod's icon changes draw nothing extra (no redraw while stopped); enabling registers the event again | stopUpdates, _registerRefreshEvents |
+| 27.3 | P1 | The HideEmpty colour preset, an icon back to stage 0 | The bar closes up over it (its alpha is 0, Skip hidden icons); the next stage up opens the seat again | setIconStatus (alpha 0 skip) |
+| 27.5 | P1 | An auto-hide bar with Skip hidden icons on | The changed icon shows at the bar's anchor at once, no jump 0.3 s later | setIconStatus |
+
+## 28. Own status bars and the update from 3.x (4.0.0)
+
+| # | P | Scenario | Expected | Scripts |
+|---|---|----------|----------|---------|
+| 28.1 | P0 | A 3.4.7 save with moved bars, reordered icons and iWant Status Bars still installed | Within about half a minute the bars stand at the same places with the same size, shape, spacing and hotkeys, every icon on its old bar and place; SL Widgets' icons are gone from iWant's bars | slw_interface_iwantbars.migrate, applyPins |
+| 28.2 | P0 | Save after 28.1, remove iWant Status Bars, load | Same layout; no script errors beyond the missing script of the removed mod | _iwantMigrated |
+| 28.3 | P1 | 28.1 with the mod switched OFF in the 3.x save | The layout is taken over all the same; switching the mod on later shows it | onBarsReady (wait loop, 60 s cap) |
+| 28.4 | P1 | 28.1, but move bar 1 on the Positions page right after the load, before the layout is taken over | Bar 1 stays where it was put; the other bars take iWant's places | markLayoutEdited |
+| 28.5 | P1 | Placeholders made in 3.4.7, then the update | The same number of placeholders, on the same places | migrate, addPlaceholder |
+| 28.6 | P0 | An icon moved to the first place of a bar that comes and goes (pregnancy, wounds); save and load while it is away | Its place stays free while the bar has another free one; the icon returns to it | Engine::SeatKept, FreeSeatInBar |
+| 28.7 | P1 | New game with a Default preset that has the Encumbered icon off | It stays off | slw_config._switchesVersion |
+| 28.8 | P1 | Load a save with two or more NPCs tracked, several times in a row | Every label shows its own NPC's name, none doubled, none left on the screen | _ensureNpcLabel, _barsReadySeq |
+| 28.9 | P1 | Eight followers tracked at the default anchor, icon spacing 100 and then 200 | Six rows stack upward, slots 7 and 8 stand in a second column beside them without overlap at either spacing | _placeNpcSlot |
+| 28.10 | P2 | Another mod on iWant Status Bars beside SL Widgets | Its icons work as before; moving SL Widgets' bars does not move them | slw_bars |

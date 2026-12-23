@@ -289,6 +289,55 @@ namespace Bars
 		return -1;
 	}
 
+	// a seat that is pinned to an icon which is not loaded right now
+	bool Engine::SeatKept(std::int32_t a_bar, std::int32_t a_seat) const
+	{
+		return std::any_of(_pins.begin(), _pins.end(), [&](const auto& a_entry) {
+			return a_entry.second.bar == a_bar && a_entry.second.rank == a_seat && !_byName.contains(a_entry.first);
+		});
+	}
+
+	std::int32_t Engine::FreeSeatInBar(std::int32_t a_bar, bool a_leaveKept) const
+	{
+		if (!ValidBar(a_bar)) {
+			return -1;
+		}
+		for (std::int32_t s = 0; s < _seatsPerBar; ++s) {
+			if (GetSeat(a_bar, s) < 0 && !(a_leaveKept && SeatKept(a_bar, s))) {
+				return s;
+			}
+		}
+		return -1;
+	}
+
+	// The place of an icon that names no bar: its pin, else the first player bar
+	// with room. a_seat stays -1 when every player bar is full.
+	void Engine::PickSeat(const std::string& a_key, std::int32_t& a_bar, std::int32_t& a_seat) const
+	{
+		a_bar = -1;
+		a_seat = -1;
+		if (const auto pin = _pins.find(a_key); pin != _pins.end()) {
+			a_bar = pin->second.bar;
+			// its old seat when that is free, so a full reload restores the order
+			if (ValidBar(a_bar) && pin->second.rank < _seatsPerBar && GetSeat(a_bar, pin->second.rank) < 0) {
+				a_seat = pin->second.rank;
+			} else {
+				a_seat = FreeSeatInBar(a_bar, true);
+				if (a_seat < 0) {
+					a_seat = FreeSeatInBar(a_bar, false);
+				}
+			}
+		}
+		// Icons come and go with their state: the seat of one that is away stays
+		// free for it as long as there is any other.
+		for (const bool leaveKept : { true, false }) {
+			for (std::int32_t b = 0; a_seat < 0 && b < _autoBars; ++b) {
+				a_bar = b;
+				a_seat = FreeSeatInBar(b, leaveKept);
+			}
+		}
+	}
+
 	std::int32_t Engine::GetSeat(std::int32_t a_bar, std::int32_t a_seat) const
 	{
 		if (!ValidBar(a_bar) || a_seat < 0 || a_seat >= _seatsPerBar) {
@@ -322,15 +371,7 @@ namespace Bars
 				seat = NextFreeSeat(bar);
 			}
 		} else {
-			if (const auto pin = _pins.find(key); pin != _pins.end()) {
-				bar = pin->second.bar;
-				// its old seat when that is free, so a full reload restores the order
-				seat = GetSeat(bar, pin->second.rank) < 0 && ValidBar(bar) && pin->second.rank < _seatsPerBar ? pin->second.rank : NextFreeSeat(bar);
-			}
-			for (std::int32_t b = 0; seat < 0 && b < _autoBars; ++b) {
-				bar = b;
-				seat = NextFreeSeat(b);
-			}
+			PickSeat(key, bar, seat);
 		}
 
 		auto& icon = _icons[id];
@@ -598,6 +639,49 @@ namespace Bars
 			out += std::to_string(pin.rank);
 		}
 		return out;
+	}
+
+	void Engine::SetPin(std::string_view a_name, std::int32_t a_bar, std::int32_t a_seat)
+	{
+		if (a_name.empty()) {
+			return;
+		}
+		auto key = Lower(a_name);
+		if (a_bar < 0 || a_seat < 0) {
+			_pins.erase(key);
+		} else if (_pins.contains(key) || _pins.size() < kMaxPins) {
+			_pins[std::move(key)] = Pin{ std::string(a_name), a_bar, a_seat };
+		}
+	}
+
+	void Engine::ApplyPins()
+	{
+		std::vector<std::int32_t> ids;
+		for (std::int32_t b = 0; b < _autoBars; ++b) {
+			auto& bar = _bars[static_cast<std::size_t>(b)];
+			for (auto& seat : bar.seats) {
+				if (seat >= 0) {
+					ids.push_back(seat);
+					seat = -1;
+				}
+			}
+			bar.dirtyLayout = true;
+			bar.dirtySize = true;
+		}
+		// the pinned ones first, or an icon without a pin could take their seat
+		std::stable_partition(ids.begin(), ids.end(), [&](std::int32_t a_id) { return _pins.contains(IconAt(a_id)->key); });
+		for (const auto id : ids) {
+			auto* icon = IconAt(id);
+			PickSeat(icon->key, icon->bar, icon->seat);
+			// as many seats as before, so there is one for everybody
+			auto& bar = _bars[static_cast<std::size_t>(icon->bar)];
+			bar.seats[static_cast<std::size_t>(icon->seat)] = id;
+			for (const auto& stage : icon->stages) {
+				if (stage.widget >= 0) {
+					QueueVisible(stage.widget, bar.visible);
+				}
+			}
+		}
 	}
 
 	void Engine::SetPins(std::string_view a_pins)

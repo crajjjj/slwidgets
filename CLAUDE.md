@@ -593,7 +593,7 @@ iWant Status Bars (and any other Scaleform-based HUD widget mod) uses Skyrim's *
 
 0..1279 / 0..719 stays the rule for any position SL Widgets picks itself. iWant's own MCM is more permissive as of 2.10: its X/Y sliders derive their range from the Position Lock toggle, locked to -1280..2559 / -720..1439 (2.09 locked them to the stage, 0..1279 / 0..719) and unlocked to +-10000. That range exists for extended-stage HUD overhauls and for the Prisma renderer, which centers the stage so ultrawide margins sit at negative X. The vestigial `min_pos_*` / `max_pos_*` variables in iWant's MCM are still written by the lock toggle but no longer read.
 
-## Own status bars (4.0.0, in progress, unseen in game)
+## Own status bars (4.0.0)
 
 iWant Status Bars is no longer a dependency: the bars are SL Widgets' own.
 iWant Widgets (the Flash original or the Prisma edition) stays the renderer
@@ -632,17 +632,29 @@ before it fades it in.
   `startUpdates` keeps `_sessionOwed` then too. An NPC slot's icon is loaded straight into its bars
   (`loadIconInBar`); `_reconcileNpcBars` runs on reloads only.
 - **Icon moves stick** now: `MoveIcon` records a pin (name -> bar, seat),
-  `slw_bars._pins` keeps the string in the save.
+  `slw_bars._pins` keeps the string in the save. A pinned seat whose icon is
+  away is "kept" (`Engine::SeatKept`): icons without a pin take it only when
+  no other seat is free, else every icon that comes and goes lost its place on
+  a load. `SetPin(name, bar, seat)` (bar -1 forgets) and `ApplyPins()` (reseat
+  all player-bar icons, pinned first) set a whole arrangement at once; moving
+  icons one by one through swaps cannot, a swap pins its partner too.
 - **Bar options** iWant's MCM held (auto-hide + seconds, skip hidden, hotkey
   toggle / hold) are on the Positions page: layout keys `o0..o3`, bridge
   `SetBarAutoHide` / `SetBarSkipHidden` / `SetBarHotkey`.
 - **Migration** (`slw_interface_iwantbars.migrate`, the only script naming
   `iWant_Status_Bars`): a save from before 4.0.0 with iWant Status Bars still
-  installed gets its player bar layout copied and SL Widgets' icons released
-  from iWant, once (`_iwantMigrated`, set at once on a new install). From
-  `_updatePass` only, after iWant has been ready for `IWANT_SETTLE_S` (its
-  two resets can overlap). The bars take exactly iWant's place, also when
-  other mods still use iWant Status Bars: the user's call.
+  installed gets its player bar layout, icon arrangement (as pins) and
+  placeholders copied and SL Widgets' icons released from iWant, once
+  (`_iwantMigrated`: set at once on a new install, else claimed before the
+  call and reset on failure). It runs after iWant has been ready for
+  `IWANT_SETTLE_S` (its two resets can overlap), also while the mod is off
+  (wait loop in `onBarsReady`, 60 s cap). What the player edited before it ran
+  is left alone (`_layoutEdited`: 0-3 bars, 4 spacing, 5 icon places). The
+  bars take exactly iWant's place, also when other mods still use iWant Status
+  Bars: the user's call.
+- **Placeholders** are saved as names in
+  `slw_widget_controller._placeholders` and made again after every load
+  (`_loadPlaceholders`); `_emptyIconIndex` is unused but persisted, keep it.
 - **8 follower slots** (`getSlotCount()` 9): slots 1-3 keep their saved
   properties (`npc1..3`, label ids, custom labels, label offsets); slots 4-8
   live in arrays indexed by slot (`slw_config._npcMore*`,
@@ -654,8 +666,10 @@ before it fades it in.
 - **Widget ids**: an id from before a stage reset may be another mod's now, so
   never destroy one after `_gen` moved. `Engine::SetIconWidget` destroys the
   widget of an icon removed mid-load, but not in an empty engine.
-- **Still open**: the MCM Maintenance lines, docs and descriptions, the
-  translations of the new Positions rows.
+  `_ensureNpcLabel` compares `_barsReadySeq` around `loadText` for the same
+  reason.
+- **No LE**: the bars need `SLWidgetsMenu.dll` (SKSE + Address Library), so
+  3.4.7 is the last version for Skyrim LE.
 - The ppj imports `build\SlaveTatsSE-1.3.9` (BF NG 3.6.13's `FWController`
   calls `SlaveTats.compile_cache`, which 1.3.0 lacks).
 

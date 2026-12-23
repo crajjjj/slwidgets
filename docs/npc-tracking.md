@@ -1,9 +1,6 @@
 # NPC Tracking
 
-SL Widgets can track **up to three NPCs** simultaneously alongside the player. Each tracked NPC gets their own pair of iWant bars and a floating name label on-screen.
-
-!!! warning "Requires iWant Status Bars 2.10+"
-    NPC tracking uses bar-visibility and bar-activity calls that older releases do not have, and it depends on a bar-lookup fix made in 2.10. On 2.09 and older the whole NPC layer stays off: the pick hotkey refuses new assignments, and MCM -> Maintenance shows **iWant Status Bars 2.10+** as not found. Player tracking still works, but 2.10 is recommended there too: it fixes a bar-lookup bug that can size a player icon to the wrong bar, and it bounds the waits that older releases spin on forever if the bars never initialise.
+SL Widgets can track **up to eight NPCs** (three before 4.0.0) alongside the player. Each tracked NPC gets their own pair of bars and a floating name label on-screen.
 
 ---
 
@@ -23,7 +20,7 @@ Aim your crosshair directly at an NPC and press the hotkey:
 |-----------|--------|
 | NPC is not tracked and a slot is free | NPC is assigned to the next available slot; bar and label appear immediately |
 | NPC is already tracked | That slot is cleared; bar and label are removed |
-| All 3 slots are full | Notification that every slot is taken: clear one first |
+| All 8 slots are full | Notification that every slot is taken: clear one first |
 
 To clear a slot without the hotkey, use **Clear Slot** under that slot on the SKSE menu's NPC Tracking page.
 
@@ -34,9 +31,9 @@ To clear a slot without the hotkey, use **Clear Slot** under that slot on the SK
 
 ## Bar layout
 
-Each NPC gets two iWant bars: a **primary** and a **secondary**. The secondary bar provides overflow space for mods like pregnancy that can produce many icons at once.
+Each NPC gets two bars: a **primary** and a **secondary**. The secondary bar provides overflow space for mods like pregnancy that can produce many icons at once.
 
-The three NPC bar pairs are stacked in a cluster:
+The bar pairs are stacked in a cluster:
 
 ```
 NPC 3  ↑ topmost
@@ -44,7 +41,7 @@ NPC 2
 NPC 1  ← anchor point (npcGroupX, npcGroupY)
 ```
 
-NPC1 sits at the anchor. NPC2 and NPC3 stack upward so that when fewer slots are in use there is no dead space at the bottom of the cluster.
+NPC1 sits at the anchor and the others stack upward, so that when fewer slots are in use there is no dead space at the bottom of the cluster. Slots that would leave the screen at the top start another column beside the first: with the default anchor and spacing six fit above each other, and NPC7 and NPC8 stand to their left.
 
 **Moving the cluster:** Use the **NPC slots** X and Y sliders on the SKSE menu's [Positions](position-editor.md#positions) page (the MCM's NPC Tracking page before 3.2). Both bars for each NPC move together; you do not need to position them individually.
 
@@ -64,7 +61,7 @@ Each assigned NPC gets a floating text label above their bar showing their displ
 
 ### Label style
 
-The following settings apply globally to all three labels:
+The following settings apply to all name labels:
 
 | Setting | Default | Description |
 |---------|---------|-------------|
@@ -83,7 +80,7 @@ Each slot has individual **Label X Offset** and **Label Y Offset** sliders (±20
 
 ## Per-NPC icon configuration
 
-Each NPC slot has 14 independent sub-toggles matching the player's options:
+Each NPC slot has 16 independent sub-toggles matching the player's options:
 
 | Toggle | Default (NPC) |
 |--------|:-------------:|
@@ -101,6 +98,8 @@ Each NPC slot has 14 independent sub-toggles matching the player's options:
 | Dirtiness (Bathing in Skyrim Renewed) | Off |
 | Wetness (Wet Function) | Off |
 | Baby health (BeeingFemale) | Off |
+| Blood (Dirt and Blood, Just Blood) | Off |
+| Wounds (Combat Wound) | Off |
 
 The defaults are tuned so that a typical NPC stays within the primary bar (~10 icons at steady state). Enable more if the secondary bar gives you room.
 
@@ -121,7 +120,7 @@ The defaults are tuned so that a typical NPC stays within the primary bar (~10 i
 
 NPC slot assignments (which actor is in which slot) persist across saves. On game load:
 
-- Widget IDs are invalid (Flash widgets don't survive saves) — SL Widgets recreates all labels and icons automatically when iWant Status Bars fires its ready event.
+- The widgets do not survive a save, so SL Widgets makes all labels and icons again, a few seconds after the load.
 - Per-slot toggle settings persist.
 - Custom labels persist.
 - Icons appear at their neutral state briefly until the first update tick reads new values.

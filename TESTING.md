@@ -15,9 +15,9 @@ Run after every compile. If any of these fail, do not ship the build.
 | # | Scenario | Steps | Expected |
 |---|----------|-------|----------|
 | Q1 | Mod loads cleanly | New game with mod active → wait for MCM init | MCM "SLWidgets" appears, no errors in `Papyrus.0.log`, Debug page shows dependencies ✅ |
-| Q2 | Player widgets render | Open MCM Toggles → verify icons all enabled → close MCM | Player arousal/milk/etc. icons appear in iWant bar 0 (or wherever player's bars are configured) ✅ |
+| Q2 | Player widgets render | Open MCM Toggles → verify icons all enabled → close MCM | Player arousal/milk/etc. icons appear in bar 0 (or wherever the player's bars are configured) ✅ |
 | Q3 | Bind hotkey | MCM → NPC Tracking → click "Pick Hotkey" → press X (or any free key) | Hotkey row shows the bound key ✅ |
-| Q4 | Hotkey-pick NPC | Aim at follower, press hotkey | Notification "tracking Lydia in NPC slot 1", icons appear in iWant bars 4-5, label "Lydia" above bar 4 ✅ |
+| Q4 | Hotkey-pick NPC | Aim at follower, press hotkey | Notification "tracking Lydia in NPC slot 1", icons appear in bars 4-5, label "Lydia" above bar 4 ✅ |
 | Q5 | Hotkey toggle-off | Aim at same NPC, press hotkey again | Notification "cleared NPC slot 1", icons + label disappear ✅ |
 
 ---
@@ -67,7 +67,7 @@ Run before tagging a release or after substantial refactors.
 | L5 | Color picker | Label Color row → pick red | All 3 labels turn red instantly (no recreation) ✅ |
 | L6 | Color default | Highlight Color row → press SkyUI default key (R) | Labels reset to white (0xFFFFFF) ✅ |
 | L7 | Label X/Y fine-tune | Per-slot Label OffsetX slider → 20 | That NPC's label nudges 20px right ✅ |
-| L8 | Label follows bar in iWant | Open iWant Status Bars MCM → move NPC1's bar (bar 4) to new position → close iWant MCM | Within 5s SL Widgets label follows to the new bar position ✅ |
+| L8 | Label follows its bar | SKSE menu, Positions page: move the NPC cluster | The labels move with their bars at once ✅ |
 
 ### Bar layout / group positioning
 
@@ -120,10 +120,10 @@ Issues that have been fixed in prior versions — check these still work.
 | # | Issue | Test | Sign of regression |
 |---|-------|------|-------------------|
 | R1 | Widget pulse animation (v2.1.3) | Watch player icons during steady state — no value changes | ❌ Icons brightening/dimming continuously every tick |
-| R2 | iWant init deadlock (v2.1.1) | First load with `Papyrus.0.log` open | ❌ "iWant Status Bars" stuck at "NOT READY" in Debug page for >30s |
+| R2 | Bars never come up (v2.1.1) | First load with `Papyrus.0.log` open | ❌ "Status bars ready" stuck at "NOT READY" on the Maintenance page for >30s |
 | R3 | First-install race (v2.1.2) | New game, fresh install | ❌ Player widgets not appearing until save/reload |
 | R4 | Status update caching | Watch Papyrus log during steady state | ❌ Repeated `setIconStatus` log entries when no value actually changed |
-| R5 | NPC icons in bar 0 (v2.2.0) | Track an NPC → watch where their icons appear | ❌ NPC icons visible at iWant bar 0 (player's row) even momentarily |
+| R5 | NPC icons in bar 0 (v2.2.0) | Track an NPC → watch where their icons appear | ❌ NPC icons visible in bar 0 (the player's row) even momentarily |
 | R6 | Player toggle cascade (pre-v2.2.0 behavior) | Disable player arousal → check NPC | ❌ NPC arousal also disabled (should be independent now) |
 | R7 | Hotkey while disabled | Disable mod → press hotkey on NPC | ❌ Label appears with no icons under it |
 | R8 | Label survives reset bar layout | Click Reset NPC bar layout | ❌ Labels and icons in wrong positions after reset; ✅ both move together to defaults |
@@ -163,5 +163,5 @@ Behavior worth confirming when changing relevant areas.
 When something fails, capture:
 1. The specific test ID (e.g., L3, P2)
 2. What you saw vs. what was expected
-3. Relevant `Papyrus.0.log` snippet (filter on `slw_`, `iwant_status_bars`, `iwant_widgets`)
+3. Relevant `Papyrus.0.log` snippet (filter on `slw_`, `iwant_widgets`)
 4. Steps to reproduce reliably

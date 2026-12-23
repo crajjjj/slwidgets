@@ -165,6 +165,9 @@ Int Property MOD_BLOOD = 15 AutoReadOnly
 Int Property MOD_WOUNDS = 16 AutoReadOnly
 
 Event OnInit()
+	; a fresh install has every switch at its default; what the player or a
+	; preset sets before the first moduleSetup has to stay
+	_switchesVersion = 40000
 	_ensureSlotToggles()
 	If npcHotkey >= 0
 		RegisterForKey(npcHotkey)
@@ -692,12 +695,9 @@ Event OnKeyDown(Int keyCode)
 		Debug.Notification("SLWidgets: cleared NPC slot " + existing + " (" + a.GetDisplayName() + ")")
 		Return
 	EndIf
-	; NPC tracking needs the iWant Status Bars 2.10 API, so refuse new
-	; assignments on older releases instead of registering icons that can
-	; never be reconciled into the slot's bars. Clearing (above) stays
-	; allowed so leftover slots from an old save can be cleaned up.
+	; no bars yet (hasBarsAPI), so nothing to put the icons in
 	If widget_controller && !widget_controller.hasBarsAPI()
-		Debug.Notification("SLWidgets: NPC tracking needs iWant Status Bars 2.10 or newer (see the MCM's Maintenance page)")
+		Debug.Notification("SLWidgets: the status bars are not up yet, try again in a moment")
 		Return
 	EndIf
 	; Otherwise assign to first empty slot, or refuse if all full.
@@ -1662,6 +1662,10 @@ Function _loadLayoutSettings(String path)
 		Int ny = _presetInt(path, _barPresetKey(bar, 1), y, -10000, 10000)
 		Int nsize = _presetInt(path, _barPresetKey(bar, 2), size, 0, 150)
 		Int ntype = _presetInt(path, _barPresetKey(bar, 3), type, 0, 9)
+		If _presetHas(path, _barPresetKey(bar, 0))
+			; also when nothing changes: the move from iWant must not undo it
+			wc.markLayoutEdited(bar)
+		EndIf
 		If nx != x || ny != y || nsize != size || ntype != type
 			wc.presetSetBar(bar, nx, ny, nsize, ntype)
 		EndIf
@@ -1670,11 +1674,19 @@ Function _loadLayoutSettings(String path)
 	; iWant's icon step, every line bar's (3.4.1); left alone when out of reach
 	Int spacing = wc.getIconSpacing()
 	If spacing > 0
+		If _presetHas(path, "bars.spacing")
+			wc.markLayoutEdited(4)
+		EndIf
 		Int nspacing = _presetInt(path, "bars.spacing", spacing, wc.ICON_SPACING_MIN, wc.ICON_SPACING_MAX)
 		If nspacing != spacing
 			wc.setIconSpacing(nspacing)
 		EndIf
 	EndIf
+EndFunction
+
+Bool Function _presetHas(String path, String presetKey)
+	Int missing = -2147483647
+	Return jsonutil.GetPathIntValue(path, presetKey, missing) != missing
 EndFunction
 
 ; A preset value: the file's, held to [low, high], or the current one untouched
@@ -1739,6 +1751,7 @@ String Function editorGeneral()
 	s += "|h=$SLW_Debug_Page"
 	s += "|a=general.recheck," + ((!slw_stopped) As Int) + ",$SLW_Recheck,$SLW_UpdateDeps_Info"
 	s += "|a=general.placeholder," + ((wc && wc.isLoaded()) As Int) + ",$SLW_Empty_Icon_Add,$SLW_Empty_Icon_Add_Info"
+	s += "|a=general.placeholder.clear," + ((wc && wc.isLoaded() && wc.getPlaceholderCount() > 0) As Int) + ",$SLW_Empty_Icon_Clear,$SLW_Empty_Icon_Clear_Info"
 	Return s
 EndFunction
 
@@ -1904,6 +1917,8 @@ Function editorSet(String settingKey, String value)
 		EndIf
 	ElseIf settingKey == "general.placeholder"
 		wc.LoadEmptyIcon()
+	ElseIf settingKey == "general.placeholder.clear"
+		wc.removePlaceholders()
 	ElseIf settingKey == "meters.always"
 		wc.metersAlwaysShow = n != 0
 		wc.requestTogglePass()

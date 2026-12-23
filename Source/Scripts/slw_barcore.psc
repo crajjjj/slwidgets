@@ -63,6 +63,13 @@ Bool Function MoveIcon(Int icon, Int bar, Int seat) Global Native
 ; The pins as one string for the save, "name>bar>rank|name>bar>rank".
 String Function GetPins() Global Native
 Function SetPins(String pins) Global Native
+; One pin, also for an icon that is not loaded; bar -1 forgets it. While a
+; pinned icon is away, icons without a pin leave its seat free as long as any
+; other seat is.
+Function SetPin(String name, Int bar, Int seat) Global Native
+; Seats every icon of the player bars anew by its pin, those without one after
+; them, as if they were added now. Makes no pins.
+Function ApplyPins() Global Native
 
 ; Marks every bar for a redraw.
 Function Redraw() Global Native

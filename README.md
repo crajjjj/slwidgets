@@ -9,20 +9,22 @@ SL Widgets SSE
   <a href="https://crajjjj.github.io/slwidgets/"><img src="https://img.shields.io/badge/docs-GitHub%20Pages-brightgreen?logo=readthedocs&logoColor=white" alt="Documentation"></a>
   <a href="https://github.com/crajjjj/slwidgets/actions/workflows/docs.yml"><img src="https://github.com/crajjjj/slwidgets/actions/workflows/docs.yml/badge.svg" alt="Deploy docs"></a>
   <a href="https://github.com/crajjjj/slwidgets/releases/latest"><img src="https://img.shields.io/github/v/release/crajjjj/slwidgets?label=release" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/Skyrim-SE%2FAE%2FLE-orange" alt="Skyrim SE/AE/LE">
+  <img src="https://img.shields.io/badge/Skyrim-SE%2FAE-orange" alt="Skyrim SE/AE">
   <img src="https://img.shields.io/badge/scripting-Papyrus-8A2BE2" alt="Papyrus">
   <img src="https://img.shields.io/badge/content-18%2B-black" alt="18+ content">
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0">
 </p>
 
-A plugin for **iWant Status Bars** that shows SexLab-related status icons for the player **and up to three NPCs**: arousal, milk, wear & tear, cum, pregnancy, parasites, needs, and since 3.0 survival, hygiene, hair, baby health, stress, injuries and diseases. 210+ icons, all configurable in game.
+A HUD mod that shows SexLab-related status icons for the player **and up to eight NPCs**: arousal, milk, wear & tear, cum, pregnancy, parasites, needs, survival, hygiene, hair, baby health, stress, injuries, diseases and carried weight. 210+ icons and a stack of meters, all configurable in game.
 
 📖 **Full documentation:** https://crajjjj.github.io/slwidgets/
 
 ## Features
 
 - **9-stage gauges** (arousal, milk, cum, wear & tear, needs…) and **condition toggles** (pregnancy, parasites, defeat). Browse them all in the [Icon Gallery](https://crajjjj.github.io/slwidgets/icons/).
-- **Track up to 3 NPCs** alongside the player, each with its own icon set and floating name label — see [NPC Tracking](https://crajjjj.github.io/slwidgets/npc-tracking/).
+- **Status bars of its own** (4.0): four player bars and two per tracked NPC. iWant Status Bars is no longer needed.
+- **Track up to 8 NPCs** (3 before 4.0) alongside the player, each with its own icon set and floating name label: see [NPC Tracking](https://crajjjj.github.io/slwidgets/npc-tracking/).
+- **Meters in eight styles** (4.0): bars, segmented, tubes, rings, plain numbers and more, lying or upright. See [Meters](https://crajjjj.github.io/slwidgets/position-editor/#meters).
 - **Broad mod support** (SexLab Aroused, Apropos2, Fill Her Up, MME/SGO4/MAL, the major pregnancy frameworks, and more) — see [Supported Mods](https://crajjjj.github.io/slwidgets/supported-mods/).
 - **Survival and body status** (3.0): SunHelm food, thirst, cold and fatigue, or Survival Mode hunger, cold and exhaustion (stock or Survival Mode Improved, 3.4.1); Bathing in Skyrim Renewed dirtiness and Wet Function (Redux or NG) wetness; Dirt and Blood dirt and blood or Just Blood bloodstains (3.4.1); SPH hair; BeeingFemale baby health; Stress and Fear; Blade and Blunt injuries; Combat Wound wounds (3.4.1); diseases.
 - **Three icon styles** (3.0, 3.4.5): the ring set, every icon in the same style, white to red as a value worsens; the classic icons, now covering every set; or diamond badges. Chosen in the installer. See [Icon styles](https://crajjjj.github.io/slwidgets/customization/#icon-styles).
@@ -31,19 +33,18 @@ A plugin for **iWant Status Bars** that shows SexLab-related status icons for th
 
 ## Requirements
 
-- iWant Status Bars (2.10+ required for NPC tracking, recommended for everyone)
-- iWant Widgets
+- iWant Widgets (the original, or its [Prisma edition](https://crajjjj.github.io/slwidgets/prisma/) on top of it)
 - PapyrusUtil
-- SKSE / SkyUI
+- SKSE / SkyUI / Address Library for SKSE Plugins
 - SKSE Menu Framework 3.8+ (every setting is in its menu, enabling the mod included)
 
-Load order: **iWidgets → iBars → SL Widgets** (SL Widgets relies on the iBars-ready event).
+iWant Status Bars is no longer needed since 4.0. **Updating from 3.x?** Keep it installed for the first load, so your bar layout moves over: see [Updating from 3.x](https://crajjjj.github.io/slwidgets/getting-started/#updating-from-3x). Skyrim LE is not supported since 4.0; 3.4.7 is the last version for it.
 
 Every SexLab / pregnancy / needs integration is **optional** — install only the ones you use. Full list with per-mod notes: [Supported Mods](https://crajjjj.github.io/slwidgets/supported-mods/).
 
 ## Installation
 
-Install with any mod manager (the SE build is ESL-flagged; the LE plugin also works on SE), keep the load order above; the mod switches itself on once iWant Status Bars is up, and its settings are in the SKSE Menu Framework menu, section SL Widgets. The installer asks which icon style you want, the ring set, the classic icons or the diamond badges; reinstall to switch. Step-by-step instructions: [Getting Started](https://crajjjj.github.io/slwidgets/getting-started/).
+Install with any mod manager (the plugin is ESL-flagged); the mod switches itself on a few seconds into the game, and its settings are in the SKSE Menu Framework menu, section SL Widgets. The installer asks which icon style you want, the ring set, the classic icons or the diamond badges; reinstall to switch. Step-by-step instructions: [Getting Started](https://crajjjj.github.io/slwidgets/getting-started/).
 
 Custom icon packs (optional `.dds`-only downloads) install the same way — see [Custom Icon Packs](https://crajjjj.github.io/slwidgets/custom-packs/).
 
@@ -59,7 +60,7 @@ Works alongside common UI overhauls. Mods that heavily alter `hudmenu.gfx`/`hudm
 | [Supported Mods](https://crajjjj.github.io/slwidgets/supported-mods/) | Every integration + requirements |
 | [Icon Gallery](https://crajjjj.github.io/slwidgets/icons/) | Preview of every icon |
 | [Custom Icon Packs](https://crajjjj.github.io/slwidgets/custom-packs/) | Alternative icon styles |
-| [NPC Tracking](https://crajjjj.github.io/slwidgets/npc-tracking/) | Tracking up to 3 NPCs |
+| [NPC Tracking](https://crajjjj.github.io/slwidgets/npc-tracking/) | Tracking up to 8 NPCs |
 | [SKSE Menu](https://crajjjj.github.io/slwidgets/position-editor/) | Every setting |
 | [MCM Reference](https://crajjjj.github.io/slwidgets/mcm-reference/) | What the MCM shows |
 | [Customization](https://crajjjj.github.io/slwidgets/customization/) | Make your own icons |

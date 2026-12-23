@@ -1,6 +1,6 @@
 # SL Widgets SSE
 
-A plugin for **iWant Status Bars** that adds SexLab-related status icons to your HUD. 210+ icons across 16 mod ecosystems, with full support for tracking the player and up to three NPCs simultaneously.
+A HUD mod that shows SexLab-related status icons for the player and up to eight NPCs at once: 210+ icons across 16 mod ecosystems, plus a stack of meters.
 
 !!! warning "Adult mod — reference documentation"
     SL Widgets is a mature (18+) HUD add-on that displays status from SexLab-ecosystem mods. **These pages are reference documentation:** they describe the widgets, icons, and settings so players can configure it and authors can integrate with it. They contain no pornographic media and exist to document software behaviour. Install and use the mod only where appropriate for your age and local laws.
@@ -18,7 +18,7 @@ Two display mechanics:
 
 - [Getting Started](getting-started.md) — requirements, installation, first-time setup
 - [Supported Mods](supported-mods.md) — every supported plugin and what icons it shows
-- [NPC Tracking](npc-tracking.md) — how to watch up to three NPCs alongside yourself
+- [NPC Tracking](npc-tracking.md): how to watch up to eight NPCs alongside yourself
 - [SKSE Menu](position-editor.md): every setting explained
 - [MCM Reference](mcm-reference.md): the state and the dependency check the MCM shows
 - [Customization](customization.md) — icon packs, color presets, settings presets
@@ -31,13 +31,13 @@ Two display mechanics:
 
 | Feature | Detail |
 |---------|--------|
-| Tracked targets | Player + up to 3 NPCs |
+| Tracked targets | Player + up to 8 NPCs (3 before 4.0.0) |
 | Supported mods | 27+ soft dependencies |
 | Icon count | 210+ |
 | Icon types | 9-stage fills + conditional toggles |
 | Icon styles | Ring (3.0.0), classic or diamond (3.4.5), chosen in the installer |
 | Configuration | SKSE Menu Framework pages, with save/load presets; the MCM shows the state |
-| HUD framework | iWant Status Bars (Flash, or the optional [Prisma renderer](prisma.md)) |
+| HUD framework | Its own status bars since 4.0.0, drawn through iWant Widgets (Flash, or the optional [Prisma renderer](prisma.md)) |
 
 ---
 

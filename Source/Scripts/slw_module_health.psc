@@ -62,7 +62,8 @@ Function resetInterface()
 	_disease_prv = EMPTY
 	_diseaseLoaded = false
 	_diseaseCheckedAt = -1.0
-	_disease1 = None
+	Spell[] noSpells   ; assigning None to an array logs a cast error
+	_disease1 = noSpells
 	_encumbered_prv = EMPTY
 	_encumberedLoaded = false
 EndFunction

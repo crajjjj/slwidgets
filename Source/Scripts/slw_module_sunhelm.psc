@@ -87,7 +87,8 @@ Function resetInterface()
 	Module_Ready = false
 	Plugin_Survival = false
 	Plugin_SurvivalImproved = false
-	_svLevel = None
+	GlobalVariable[] noLevels   ; assigning None to an array logs a cast error
+	_svLevel = noLevels
 	_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	_loaded = Utility.CreateBoolArray(getSlotCount(), false)
 EndFunction
@@ -116,7 +117,8 @@ Function initInterface()
 		WriteLog("ModuleSunHelm: Survival Mode no longer installed")
 		Plugin_Survival = false
 		Plugin_SurvivalImproved = false
-		_svLevel = None
+		GlobalVariable[] noLevels
+		_svLevel = noLevels
 	EndIf
 EndFunction
 
@@ -139,7 +141,7 @@ Function _initSurvival()
 	needQuest[3] = Game.GetFormFromFile(0x000899, cc) as Quest        ; Survival_NeedExhaustionQuest
 	GlobalVariable[] worst = new GlobalVariable[4]
 	GlobalVariable[] switches = new GlobalVariable[4]
-	GlobalVariable[] stage = None
+	GlobalVariable[] stage
 	; the stock scripts hard-code 770 for the worst hunger stage, which this
 	; global also holds; SMI overrides it (360) and reads it
 	worst[0] = Game.GetFormFromFile(0x000805, cc) as GlobalVariable   ; Survival_HungerStage5Value

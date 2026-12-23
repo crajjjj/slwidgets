@@ -8,7 +8,7 @@ Since 3.3 the SL Widgets MCM only shows: whether the mod is enabled, whether its
 
 | Line | Shows |
 |------|-------|
-| **SL Widgets** | **Enabled** or **Disabled**. The mod switches itself on the first time it runs, once iWant Status Bars is up; switch it off or on with **Mod enabled** on the SKSE menu's [General](position-editor.md#general) page |
+| **SL Widgets** | **Enabled** or **Disabled**. The mod switches itself on the first time it runs, a few seconds into the game; switch it off or on with **Mod enabled** on the SKSE menu's [General](position-editor.md#general) page |
 | **SKSE menu** | **OK** when SKSE Menu Framework and `SLWidgetsMenu.dll` are both loaded and the pages are up; otherwise which one is missing, or that the framework is too old (3.8 or newer is needed). Without the pages nothing in SL Widgets can be changed in game |
 | **Settings: SKSE menu, section SL Widgets** | Where the settings are |
 
@@ -20,7 +20,7 @@ The version number heads the page, then the dependency check: **OK** or **Not Fo
 
 | Group | Plugins |
 |-------|---------|
-| Main | iWant Status Bars, iWant Status Bars 2.10+, SexLab Aroused, Apropos2, Fill Her Up, MME, MAL, SexLab Parasites |
+| Main | Status bars ready (iWant Widgets found), status bar engine (`SLWidgetsMenu.dll`), SexLab Aroused, Apropos2, Fill Her Up, MME, MAL, SexLab Parasites |
 | Pregnancy | the nine pregnancy mods |
 | Needs | PAF, MiniNeeds, AlivePeeing, Private Needs |
 | Defeat | SexLab Defeat, SLO VE |

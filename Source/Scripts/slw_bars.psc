@@ -363,6 +363,10 @@ Int Function _findBarOfIcon(Int icon)
 	Return slw_barcore.GetIconInfo(icon, 0, 0)
 EndFunction
 
+Int Function _getIconSeat(Int icon)
+	Return slw_barcore.GetIconInfo(icon, 1, 0)
+EndFunction
+
 Int Function _getIconStatus(Int icon)
 	Return slw_barcore.GetIconInfo(icon, 2, 0)
 EndFunction
@@ -396,6 +400,21 @@ Function _setBarIcon(Int bar, Int position, Int icon)
 	If slw_barcore.MoveIcon(icon, bar, position)
 		_pins = slw_barcore.GetPins()
 	EndIf
+EndFunction
+
+; Where an icon belongs from now on, by name and loaded or not; bar -1 forgets
+; it. The icon itself does not move until applyPins.
+Function pinIcon(String iconName, Int bar, Int seat)
+	; the pins of an empty engine are not the save's
+	If isReady()
+		slw_barcore.SetPin(iconName, bar, seat)
+		_pins = slw_barcore.GetPins()
+	EndIf
+EndFunction
+
+; The caller redraws (_drawAllBars).
+Function applyPins()
+	slw_barcore.ApplyPins()
 EndFunction
 
 ; ---------------------------------------------------------------------------

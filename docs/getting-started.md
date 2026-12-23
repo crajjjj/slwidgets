@@ -6,29 +6,43 @@ These must be installed and working before SL Widgets will function at all.
 
 | Mod | Notes |
 |-----|-------|
-| **iWant Status Bars** | The HUD bar framework SL Widgets displays into. **2.10 or newer** is required for NPC tracking, and recommended for everyone: it carries bar-lookup and init-timeout fixes that affect player icons too |
-| **iWant Widgets** | Widget layer that draws the icons and NPC name labels. Optionally replaceable by the [Prisma renderer](prisma.md) |
+| **iWant Widgets** | Draws the icons, the meters and the NPC name labels. Optionally replaceable by the [Prisma renderer](prisma.md) |
 | **PapyrusUtil** | Used for preset save/load (JSON) |
-| **SKSE** | Required by all of the above |
+| **SKSE** and **Address Library** | For the plugins above and for `SLWidgetsMenu.dll`, which ships with SL Widgets and runs its status bars |
 | **SkyUI** | Required for the MCM, which shows the state and the dependency check |
 | **SKSE Menu Framework** | 3.8 or newer. Every setting is in its menu, enabling the mod included: see [SKSE Menu](position-editor.md) |
 
-!!! note "Load order"
-    Maintain `iwidgets.esp → ibars.esp → slwidgets.esp`. SL Widgets listens for the iBars-ready event and will not initialise without it.
+!!! note "iWant Status Bars"
+    Not needed since 4.0.0: SL Widgets has status bars of its own. Keep it if another mod uses it; the two work side by side. Updating from 3.x? See [below](#updating-from-3x).
 
-!!! note "LE users"
-    The FOMOD of the SE version of iWant Status Bars / iWant Widgets ships the LE version as well. The SL Widgets LE ESP also works on SE.
+!!! note "Skyrim LE"
+    Not supported since 4.0.0, because the status bars run in an SKSE plugin for SE and AE. The last version for LE is 3.4.7.
 
 ---
 
 ## Installation
 
-1. Install all hard requirements first and confirm iWant Status Bars is displaying correctly.
+1. Install all hard requirements first.
 2. Install SL Widgets via your mod manager. The installer asks which icon style you want: the ring set, the classic icons or the diamond badges (see [Icon styles](customization.md#icon-styles)); reinstall to switch.
 3. The ESP is **ESL-flagged** — it will not consume a load order slot on SE.
 4. Launch the game, open the SKSE Menu Framework menu with its hotkey, and pick the **SL Widgets** section.
 
 That's it. SL Widgets auto-detects which of your installed mods are present and activates only the relevant icon sets.
+
+---
+
+## Updating from 3.x
+
+SL Widgets 3.x put its icons into iWant Status Bars. 4.0.0 has bars of its own and moves your layout over by itself:
+
+1. Keep iWant Status Bars installed for the first load after the update.
+2. Load your save and wait about half a minute. The bars take the places, sizes, shapes, hotkeys and icon order you had in iWant Status Bars, and SL Widgets' icons leave it.
+3. Save. If no other mod uses iWant Status Bars, you can remove it now.
+
+If you removed it before the update, the bars start at their default places: set them on the [Positions](position-editor.md#positions) page, or load a settings preset that holds a layout.
+
+!!! note "Another mod still uses iWant Status Bars"
+    Its icons stay where they were, which is now also where SL Widgets' bars are. Move one of the two, on the Positions page or in iWant Status Bars' own MCM.
 
 ---
 
@@ -40,11 +54,11 @@ Open MCM → **SL Widgets** → **Maintenance** page. The dependency checklist s
 
 ### 2. Configure icon placement
 
-SL Widgets places icons into iWant Status Bars. Move and resize the bars, reorder their icons or move an icon to another bar on the SKSE menu's [Positions](position-editor.md#positions) page; iWant Status Bars' own MCM does the same and more.
+Move and resize the bars, reorder their icons or move an icon to another bar on the SKSE menu's [Positions](position-editor.md#positions) page. The icons move on the HUD as you change it.
 
 ### 3. Let it switch itself on
 
-Since 3.4.5 the mod switches itself on the first time it runs, on a new game or when it is added to a save, once iWant Status Bars is up (a few seconds in), with the shipped Default settings preset. Icons appear after the next update tick (default: 5 seconds); the MCM's General page shows **Enabled** from then on. To switch it off or on later, use **Mod enabled** on the SKSE menu's [General](position-editor.md#general) page.
+The mod switches itself on the first time it runs, on a new game or when it is added to a save, a few seconds after the HUD is up, with the shipped Default settings preset. Icons appear after the next update tick (default: 5 seconds); the MCM's General page shows **Enabled** from then on. To switch it off or on later, use **Mod enabled** on the SKSE menu's [General](position-editor.md#general) page.
 
 ### 4. Set up NPC tracking (optional)
 

@@ -5,10 +5,11 @@
   <Version MachineVersion="4.0.0">4.0.0</Version>
   <Website>https://github.com/crajjjj/slwidgets</Website>
   <Description>
-    Status icons for the player and up to three NPCs on iWant Status Bars:
+    Status icons on the HUD for the player and up to eight followers or other NPCs:
     arousal, wear and tear, cum, milk, pregnancy, parasites, needs, survival,
-    hygiene, hair, baby health, stress, injuries and diseases, plus a stack of
-    meters. The installer asks which icon style you want: the ring set drawn
+    hygiene, hair, baby health, stress, injuries, diseases and carried weight, plus
+    a stack of meters in eight styles. Needs iWant Widgets; iWant Status Bars is
+    no longer needed. The installer asks which icon style you want: the ring set drawn
     for 3.0.0, the classic icons, which now cover every set, or the diamond
     badges.
   </Description>

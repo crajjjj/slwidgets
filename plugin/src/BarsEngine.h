@@ -74,6 +74,10 @@ namespace Bars
 		bool         MoveIcon(std::int32_t a_icon, std::int32_t a_bar, std::int32_t a_seat);
 
 		std::string GetPins() const;
+		// where an icon belongs, loaded or not; a_bar -1 forgets it
+		void        SetPin(std::string_view a_name, std::int32_t a_bar, std::int32_t a_seat);
+		// seats the icons of the player bars anew, as if they were added now
+		void        ApplyPins();
 		void        SetPins(std::string_view a_pins);
 
 		void                      Redraw();
@@ -136,6 +140,9 @@ namespace Bars
 		bool         ValidBar(std::int32_t a_bar) const { return a_bar >= 0 && a_bar < static_cast<std::int32_t>(_bars.size()); }
 		Icon*        IconAt(std::int32_t a_icon);
 		const Icon*  IconAt(std::int32_t a_icon) const;
+		bool         SeatKept(std::int32_t a_bar, std::int32_t a_seat) const;
+		std::int32_t FreeSeatInBar(std::int32_t a_bar, bool a_leaveKept) const;
+		void         PickSeat(const std::string& a_key, std::int32_t& a_bar, std::int32_t& a_seat) const;
 		std::int32_t ShownWidget(const Icon& a_icon) const;
 		std::int32_t SeatSize(const Bar& a_bar, std::int32_t a_seat) const;
 		bool         Counts(const Bar& a_bar, const Icon& a_icon, double a_now) const;

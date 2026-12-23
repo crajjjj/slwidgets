@@ -182,6 +182,8 @@ EndFunction
 String EMPTY_STATE = "PLACEHOLDER"
 String STATUS_BARS_EVENT_NAME = "iWantStatusBarsReady"
 
+; 3.x: every placeholder ever made. Unused since 4.0.0, see _placeholders; kept
+; for the saves that hold it.
 int _emptyIconIndex = 0
 int _checkPlugins = 0
 
@@ -328,6 +330,16 @@ Function onBarsReady()
 		_refreshSoon(0.1)
 	EndIf
 	config.autoEnableWhenSettled()
+	; With the mod off no pass comes to do the move from iWant, and the
+	; Positions page would show, and let the player edit, bars the move changes
+	; once the mod is on. Ends with the move, the mod switched on (the pass
+	; takes over), a newer session, or after a minute.
+	Int tries = 0
+	While tries < 60 && !_iwantMigrated && config.slw_stopped && seq == _barsReadySeq
+		_migrateFromIWant()
+		Utility.Wait(1.0)
+		tries += 1
+	EndWhile
 EndFunction
 
 ; Fills a new session of the bars. In the update pass, or with the mod off.
@@ -360,10 +372,26 @@ EndFunction
 ; side by side and call itself ready when the first is done (see
 ; slw_config.AUTO_ENABLE_SETTLE_S); an icon released under the second would
 ; get a new widget that nothing removes. So it has to have been ready for
-; IWANT_SETTLE_S. Only _updatePass calls this, one pass at a time.
+; IWANT_SETTLE_S. _updatePass calls this, and onBarsReady while the mod is off.
 Float Property IWANT_SETTLE_S = 5.0 AutoReadOnly Hidden
 ; real time of the pass that first found iWant ready, 0 = not yet this session
 Float _iwantReadySince = 0.0
+
+; What the player set in the bars before the move was done, which then leaves
+; it alone: 0-3 a player bar, 4 the icon spacing, 5 the icons' places.
+Bool[] _layoutEdited
+
+Bool[] Function _getLayoutEdited()
+	If !_layoutEdited
+		_layoutEdited = new Bool[6]
+	EndIf
+	Return _layoutEdited
+EndFunction
+
+Function markLayoutEdited(Int what)
+	Bool[] edited = _getLayoutEdited()
+	edited[what] = True
+EndFunction
 
 Function _migrateFromIWant()
 	If _iwantMigrated
@@ -386,9 +414,17 @@ Function _migrateFromIWant()
 		_refreshSoon(left)
 		Return
 	EndIf
-	If slw_interface_iwantbars.migrate(iBars)
-		_iwantMigrated = True
+	; claimed before the calls out: the pass and the wait in onBarsReady can
+	; both get here when the mod is switched on meanwhile
+	_iwantMigrated = True
+	If !slw_interface_iwantbars.migrate(Self, _getLayoutEdited())
+		_iwantMigrated = False
+	Else
 		WriteLog("WidgetController: layout and icons moved over from iWant Status Bars")
+		; the width of the NPC columns follows the spacing that came over; the
+		; pass moves the labels along
+		_pushNpcBarLayout()
+		iBars._drawAllBars()
 		; an auto-hide bar starts its count when its icons are loaded, and
 		; these were loaded before the option came over
 		Int bar = 0
@@ -772,6 +808,7 @@ function reloadWidgets()
 		Return
 	endIf
 	WriteLogAndPrintConsole("WidgetController: reloading widgets")
+	_loadPlaceholders()
 	config.moduleWidgetReload(iBars, PlayerRef, 0)
 	_updateMeters()
 	_ensurePresentPrv()
@@ -990,8 +1027,21 @@ Function _ensureNpcLabel(Int slot, Actor target)
 	Int x = iBars._getBarX(bar) + _autoLabelOffsetX(bar) + getNpcLabelOffsetX(slot)
 	Int y = iBars._getBarY(bar) + _autoLabelOffsetY(bar) + getNpcLabelOffsetY(slot)
 	If id < 0
+		Int seq = _barsReadySeq
 		id = iBars.iWidgets.loadText(displayName, npcLabelFont, npcLabelSize, x, y, True)
+		If seq != _barsReadySeq
+			; the stage was emptied during the call (a game load, a reset of iWant
+			; Widgets): the id can be another mod's widget by now
+			Return
+		EndIf
 		config.setNpcLabelId(slot, id)
+		If seq != _barsReadySeq
+			; onBarsReady cleared the ids just before this one was stored
+			If config.getNpcLabelId(slot) == id
+				config.setNpcLabelId(slot, -1)
+			EndIf
+			Return
+		EndIf
 	Else
 		iBars.iWidgets.setText(id, displayName)
 		iBars.iWidgets.setPos(id, x, y)
@@ -1319,13 +1369,67 @@ Bool Function _isBarAutoHidden(Int bar)
 	Return now > t + window + 0.5
 EndFunction
 
-;Debug function to arrange iwant status bars icons better - fill empty spaces in the main bar to load/release toggles in a secondary bar
+; Placeholders: transparent icons that hold a seat, so that icons which come
+; and go use another bar. PLACEHOLDER0 up to this many; the engine starts every
+; load empty, so reloadWidgets loads the missing ones again, each to its pin.
+Int _placeholders = 0
+
+; The General page's "Add icon placeholder"
 Function loadEmptyIcon()
 	If !controller_initialised || !iBars || !iBars.isReady()
 		WriteLogAndPrintConsole("iBars not loaded yet. Loading empty icon failed", 2)
 		Return
 	endIf
+	addPlaceholder()
+EndFunction
 
+Int Function getPlaceholderCount()
+	Return _placeholders
+EndFunction
+
+; One more placeholder in the next free seat: its name, "" with no seat left
+String Function addPlaceholder()
+	String iconName = EMPTY_STATE + _placeholders
+	Int icon = _loadPlaceholder(iconName)
+	If icon < 0
+		Return ""
+	EndIf
+	Int bar = iBars._findBarOfIcon(icon)
+	If bar < 0
+		iBars.releaseIcon(slwGetModName(), iconName)
+		Return ""
+	EndIf
+	_placeholders += 1
+	iBars.pinIcon(iconName, bar, iBars._getIconSeat(icon))
+	Return iconName
+EndFunction
+
+; The General page's "Remove icon placeholders"
+Function removePlaceholders()
+	If !iBars || !iBars.isReady()
+		Return
+	EndIf
+	While _placeholders > 0
+		_placeholders -= 1
+		String iconName = EMPTY_STATE + _placeholders
+		iBars.releaseIcon(slwGetModName(), iconName)
+		iBars.pinIcon(iconName, -1, 0)
+	EndWhile
+EndFunction
+
+Function _loadPlaceholders()
+	If config.slw_stopped
+		Return
+	EndIf
+	Int i = 0
+	While i < _placeholders
+		; one that is loaded already stays as it is
+		_loadPlaceholder(EMPTY_STATE + i)
+		i += 1
+	EndWhile
+EndFunction
+
+Int Function _loadPlaceholder(String iconName)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]
@@ -1334,19 +1438,15 @@ Function loadEmptyIcon()
 	Int[] a = new Int[1]
 	
 	s[0] = "placeholder.dds"
-	d[0] = EMPTY_STATE + _emptyIconIndex
+	d[0] = iconName
 	r[0] = 255
 	g[0] = 255
 	b[0] = 255
 	a[0] = 0
 	
 	; This will fail silently if the icon is already loaded
-	int res = iBars.loadIcon(slwGetModName(), EMPTY_STATE + _emptyIconIndex, d, s, r, g, b, a)
-	if res >= 0
-		_emptyIconIndex += 1
-	endif
-	
-endFunction
+	Return iBars.loadIcon(slwGetModName(), iconName, d, s, r, g, b, a)
+EndFunction
 
 ; ---------------------------------------------------------------------------
 ; Meter stack: SLO VE willpower, SLA arousal, Fill Her Up pools, Apropos2
@@ -2652,15 +2752,15 @@ Function editorSetBarPos(Int bar, Int x, Int y)
 	If !iBars || !iBars.isReady() || bar < 0 || bar > 3
 		Return
 	EndIf
+	markLayoutEdited(bar)
 	iBars._setBarX(bar, x)
 	iBars._setBarY(bar, y)
 	iBars._drawBar(bar)
 EndFunction
 
-; Icon moves in the player bars, as iWant's own MCM makes them. iWant puts an
-; icon back in the first free seat whenever it is loaded again (a switch off
-; and on, a preset, enabling the mod, an icon that comes and goes with its
-; state), so a move lasts until then; the user accepted that. Each move acts
+; Icon moves in the player bars. The engine remembers a move by the icon's
+; name (a pin, slw_bars._pins), so it lasts over loads and reloads, and the
+; seat of a moved icon that is away stays free for it. Each move acts
 ; only while the icon still sits where the page saw it, so a list that went
 ; stale cannot move another icon. _setBarIcon clears an icon from every other
 ; seat before it seats it, and sizes it to its new bar.
@@ -2688,6 +2788,7 @@ Function editorMoveIconInBar(Int bar, Int seat, Int icon, Int dir)
 	If other < 0
 		Return
 	EndIf
+	markLayoutEdited(5)
 	; seating the icon on its neighbour's seat swaps the two
 	iBars._setBarIcon(bar, t, icon)
 	iBars._drawBar(bar)
@@ -2705,6 +2806,7 @@ Function editorMoveIconToBar(Int bar, Int seat, Int icon, Int target)
 	If free < 0
 		Return
 	EndIf
+	markLayoutEdited(5)
 	iBars._setBarIcon(target, free, icon)
 	iBars._drawBar(bar)
 	iBars._drawBar(target)
@@ -2714,6 +2816,7 @@ Function editorSetBarSize(Int bar, Int size)
 	If !iBars || !iBars.isReady() || bar < 0 || bar > 3
 		Return
 	EndIf
+	markLayoutEdited(bar)
 	iBars._setBarIconSize(bar, size)
 	iBars._resizeBar(bar)
 	iBars._drawBar(bar)
@@ -2725,6 +2828,7 @@ Function editorSetBarType(Int bar, Int type)
 	If !iBars || !iBars.isReady() || bar < 0 || bar > 3
 		Return
 	EndIf
+	markLayoutEdited(bar)
 	iBars._setBarType(bar, type)
 	iBars._resizeBar(bar)
 	iBars._drawBar(bar)
@@ -2738,6 +2842,7 @@ Function editorSetBarAutoHide(Int bar, Bool on, Int seconds)
 	If !iBars || !iBars.isReady() || bar < 0 || bar > 3
 		Return
 	EndIf
+	markLayoutEdited(bar)
 	iBars._setBarAutoHideTime(bar, clampInt(seconds, 1, 600))
 	iBars._setBarShowOnChange(bar, on)
 	; every icon of the bar shows again, and an auto-hide bar starts its count
@@ -2749,6 +2854,7 @@ Function editorSetBarSkipHidden(Int bar, Bool on)
 	If !iBars || !iBars.isReady() || bar < 0 || bar > 3
 		Return
 	EndIf
+	markLayoutEdited(bar)
 	iBars._setBarHideOnAlpha0(bar, on)
 	iBars._drawBar(bar)
 EndFunction
@@ -2757,6 +2863,7 @@ Function editorSetBarHotkey(Int bar, Int hotkey, Int mode)
 	If !iBars || !iBars.isReady() || bar < 0 || bar > 3 || mode < 0 || mode > 2
 		Return
 	EndIf
+	markLayoutEdited(bar)
 	iBars.setBarHotkey(bar, hotkey, mode)
 EndFunction
 
@@ -2788,6 +2895,7 @@ Bool Function setIconSpacing(Int percent)
 	If !iBars || !iBars.isReady()
 		Return False
 	EndIf
+	markLayoutEdited(4)
 	iBars.setSpacing(clampInt(percent, ICON_SPACING_MIN, ICON_SPACING_MAX))
 	; the width of the NPC columns follows it; the pass moves the labels along
 	_pushNpcBarLayout()

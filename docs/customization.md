@@ -4,23 +4,15 @@
 
 ## Icon placement and sizing
 
-SL Widgets displays icons through iWant Status Bars. All placement, sizing, and recolouring of individual icons is done in the **iWant Status Bars MCM**, not in the SL Widgets MCM. Refer to iWant's documentation for how to:
+The SKSE menu's [Positions](position-editor.md#positions) page moves and resizes the bars, sets their shape and icon spacing, reorders their icons and moves the NPC cluster and the meter stack. Everything changes on the HUD while the menu is open. Colours come from the [color presets](#color-presets).
 
-- Move bars to different screen positions
-- Change icon size
-- Adjust bar orientation (horizontal / vertical)
-- Show or hide specific bars
-
-SL Widgets picks up layout changes on the next update tick — no reload required.
-
-!!! tip "See the result as you go"
-    With SKSE Menu Framework installed, the [SKSE menu's Positions page](position-editor.md#positions) moves the bars, the NPC cluster and the meter stack on the HUD as you change its sliders, with the game in view. For the bars it writes the same values iWant Status Bars' own MCM sliders hold.
+Until 4.0.0 the icons sat in iWant Status Bars and were also arranged in its MCM. Since 4.0.0 the bars are SL Widgets' own, and that MCM no longer affects them.
 
 ---
 
 ## Screen coordinates
 
-iWant Status Bars (and SL Widgets through it) uses Skyrim's **fixed 1280 × 720 Flash stage**. Skyrim scales this stage to fit any monitor. The same X/Y coordinate produces the same visual position on every resolution — 1080p, 1440p, 4K, and ultrawide all use the same values.
+SL Widgets uses Skyrim's **fixed 1280 × 720 Flash stage**. Skyrim scales this stage to fit any monitor. The same X/Y coordinate gives the same place on the screen at every resolution: 1080p, 1440p, 4K and ultrawide all use the same values.
 
 | Area | X range | Y range |
 |------|---------|---------|
@@ -32,9 +24,9 @@ iWant Status Bars (and SL Widgets through it) uses Skyrim's **fixed 1280 × 720 
     Going past X = 1279 on a standard stage clips icons. Extended-stage coordinates only work with a HUD mod that widens the Flash stage (SkyHUD, True Directional Movement, etc.).
 
 !!! tip "Ultrawide with the Prisma renderer"
-    The [Prisma renderer](prisma.md) centres the stage instead of stretching it, putting the ultrawide **left** margin at *negative* X (about −200 on 21:9, −640 on 32:9) with no extended-stage HUD mod needed. Both MCMs accept negative slider values — see [Ultrawide positioning](prisma.md#ultrawide-positioning).
+    The [Prisma renderer](prisma.md) centres the stage instead of stretching it, putting the ultrawide **left** margin at *negative* X (about −200 on 21:9, −640 on 32:9) with no extended-stage HUD mod needed. The Positions page takes negative values: see [Ultrawide positioning](prisma.md#ultrawide-positioning).
 
-The NPC cluster sliders on the NPC Tracking page default to `npcGroupX = 1100, npcGroupY = 600` to match iWant's own bottom-right anchor convention within the standard stage.
+The NPC cluster on the Positions page defaults to X 1100, Y 600, near the bottom right corner of the standard stage.
 
 ---
 
@@ -55,7 +47,7 @@ Pick a preset with **Color Preset** on the SKSE menu's [General](position-editor
 | `AllWhite` | all white | faint | the first step faint, then fully visible |
 | `AllWhite_HideEmpty` | all white | hidden | the first step faint, then fully visible |
 
-A hidden empty stage is an icon at alpha 0. With iWant's **Skip Hidden Icons** on for the bar (iWant's default), the bar closes up around it; with it off, the icon keeps an empty slot. The installer's Classic icons option brings its own `Default` and `HideEmpty`, the colours SL Widgets used before 3.0.0; the Diamond icons option ships the ring set's two.
+A hidden empty stage is an icon at alpha 0. With **Skip hidden icons** on for the bar (the default), the bar closes up around it; with it off, the icon keeps an empty place. The installer's Classic icons option brings its own `Default` and `HideEmpty`, the colours SL Widgets used before 3.0.0; the Diamond icons option ships the ring set's two.
 
 ### File format
 
@@ -85,12 +77,12 @@ A saved preset includes:
 - Update interval
 - Active color preset
 - Every player icon switch
-- All per-NPC sub-toggles for slots 1–3
-- The meter switches, how the meters show, and the stack's position and size
-- The layout (since 3.2): position, icon size and shape of iWant's player bars 0-3, and the NPC cluster's position and spacing
-- The icon spacing of iWant's line bars (since 3.4.1)
+- All per-NPC sub-toggles for slots 1-8
+- The meter switches, their style, how they show, and the stack's position and size
+- The layout (since 3.2): position, icon size and shape of the player bars 0-3, and the NPC cluster's position and spacing
+- The icon spacing (since 3.4.1)
 
-A preset saved before 3.2 holds no bar or NPC cluster layout, and loading it leaves those where they are; one saved before 3.4.1 leaves the icon spacing alone. Bars 0-3 are iWant's shared bars, so a preset's layout moves every mod's icons in them.
+A preset saved before 3.2 holds no bar or NPC cluster layout, and loading it leaves those where they are; one saved before 3.4.1 leaves the icon spacing alone.
 
 **To save or load:** the SKSE menu's [Presets](position-editor.md#presets) page: load one, save over one, or save under a new name.
 

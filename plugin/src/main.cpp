@@ -13,10 +13,9 @@
 
 using namespace SKSE;
 
-// SLWidgetsMenu.dll - the SL Widgets pages in SKSE Menu Framework's menu.
-// It is a convenience on top of a mod that runs entirely without it, so nothing
-// in here may take the game down: no report_and_fail, and a step that fails only
-// disables the page.
+// SLWidgetsMenu.dll - the status bar engine (Bars.cpp) and the SL Widgets pages
+// in SKSE Menu Framework's menu. Nothing in here may take the game down: no
+// report_and_fail, and a step that fails only disables the bars or the page.
 
 namespace
 {

@@ -34,7 +34,7 @@ namespace Positions
 		};
 
 		std::mutex            g_lock;
-		PageCommon::PageState g_page{ Bridge::Query::Layout, "layout", "SL Widgets is not running: load a game, let iWant Status Bars come up, then Refresh." };
+		PageCommon::PageState g_page{ Bridge::Query::Layout, "layout", "The status bars are not up: load a game, wait a few seconds, then Refresh." };
 		Layout::Model         g_model;
 		bool                  g_haveModel = false;
 		bool                  g_anyActive = false;  // a slider was held in the last frame drawn
@@ -393,7 +393,7 @@ namespace Positions
 
 		void DrawBars(double a_now)
 		{
-			Colored(kHint, "Player bars: iWant's shared bars, so every mod's icons in a bar move with it");
+			Colored(kHint, "Player bars: SL Widgets' own, up to ten icons each");
 			std::optional<Move> move;
 			for (int bar = 0; bar < Layout::kPlayerBars; ++bar) {
 				auto& b = g_model.bars[static_cast<std::size_t>(bar)];
@@ -401,7 +401,7 @@ namespace Positions
 				PageCommon::IdScope id{ bar };
 				std::string title = std::format("Bar {}", bar);
 				if (!b.visible) {
-					title += "   (hidden by iWant right now)";
+					title += "   (hidden right now)";
 				}
 				Ui::TextUnformatted(title.c_str());
 				bool pos = Slider("X", b.x, Layout::kMinX, Layout::kMaxX, rows[0], true, a_now);
@@ -577,7 +577,7 @@ namespace Positions
 				Ui::Separator();
 			}
 
-			Colored(kHint, "Values are iWant's 1280 x 720 stage units, written into the game at once: the icons move while this menu is open.");
+			Colored(kHint, "Values are in the game's 1280 x 720 HUD units, written into the game at once: the icons move while this menu is open.");
 			Colored(kHint, "X and Y of a bar follow the slider. Size, orientation, the auto-hide seconds, icon spacing, the NPC cluster and the meters apply when the slider is released.");
 
 			ServeIcons(now);

@@ -6,8 +6,8 @@ Since 3.3 every SL Widgets setting lives in the [SKSE Menu Framework](https://ww
 
 ## Requirements
 
-- **SKSE Menu Framework 3.8 or newer: required for every setting.** SL Widgets switches itself on the first time it runs (once iWant Status Bars is up), so the icons come without it, but without the framework nothing can be set up or switched off in game; the MCM's General page says so.
-- The pages themselves, `SLWidgetsMenu.dll`, ship in the SL Widgets archive under `SKSE/Plugins`. They read and write the settings the scripts hold, nothing else.
+- **SKSE Menu Framework 3.8 or newer: required for every setting.** SL Widgets switches itself on the first time it runs a few seconds into the game, so the icons come without it, but without the framework nothing can be set up or switched off in game; the MCM's General page says so.
+- `SLWidgetsMenu.dll` ships in the SL Widgets archive under `SKSE/Plugins`. It draws the pages and, since 4.0.0, runs the status bars, so without it there are no icons. It needs Address Library for SKSE Plugins.
 
 ---
 
@@ -25,7 +25,7 @@ The game freezes while the menu is open, but the widgets keep updating, so a cha
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| **Mod enabled** | On (set by the mod itself the first time it runs) | Starts or stops SL Widgets. Stopping removes every icon and stops the update script; starting loads the icons switched on. On its first run the mod switches itself on once iWant Status Bars is up, and the switch waits for the same moment (a few seconds after a load) |
+| **Mod enabled** | On (set by the mod itself the first time it runs) | Starts or stops SL Widgets. Stopping removes every icon and stops the update script; starting loads the icons switched on. On its first run the mod switches itself on once its status bars are up, and the switch waits for the same moment (a few seconds after a load) |
 | **Update interval** | 5 | Seconds between status checks (1-60). Changes that SLA, Fill Her Up or Apropos2 SE 1.0020+ report (see [Supported Mods](supported-mods.md)) are checked within a second or two whatever the interval |
 | **Color Preset** | Default | The icon colour scheme: the `.json` files in `SKSE/Plugins/SlWidgets/IconPresets/` (see [Color presets](customization.md#color-presets)) |
 
@@ -34,7 +34,8 @@ The game freezes while the menu is open, but the widgets keep updating, so a cha
 | Button | Description |
 |--------|-------------|
 | **Reset modules** | Rechecks every supported mod and sets the modules up again. Use it after installing or removing a supported mod mid-session. Available while the mod is enabled |
-| **Add icon placeholder** | Loads a transparent placeholder icon into an iWant bar seat, to reserve space when arranging a bar by hand |
+| **Add icon placeholder** | Puts an invisible icon into the next free place of a player bar. It holds that place, so icons that come and go use the next free one or the next bar. Move it like any icon on the [Positions](#positions) page. Since 4.0.0 placeholders stay in the save |
+| **Remove icon placeholders** | *Since 4.0.0.* Removes all of them and frees their places |
 
 ---
 
@@ -118,16 +119,16 @@ How tracking works is on the [NPC Tracking](npc-tracking.md) page.
 | Setting | Default | Description |
 |---------|---------|-------------|
 | **Pick Hotkey** | none | **Set**, then press a key: aiming at an NPC and pressing it tracks that NPC in a free slot, pressing it on a tracked NPC stops. **Clear** removes the key. Escape closes the menu rather than becoming the key |
-| **Font** | Default (Everywhere) | Font of the three name labels; changing it recreates them |
+| **Font** | Default (Everywhere) | Font of the name labels; changing it recreates them |
 | **Size** | 24 | Text height of the labels (10-60); changing it recreates them |
 | **Label Color** | White | Colour of the labels, applied as you pick it |
 
-Per slot (NPC 1 to 3, named after the actor tracked there; greyed out while the slot is empty):
+Per slot (NPC 1 to 8, named after the actor tracked there; greyed out while the slot is empty):
 
 | Setting | Description |
 |---------|-------------|
 | **Clear Slot** | Stops tracking that NPC: its icons and label go |
-| Icon switches | Arousal, Exposure, W&T, FHU total / vaginal / anal / oral, Milk, Lactacid, Parasites, Pregnancy, Dirtiness, Wetness, Baby health. Independent of the player's switches |
+| Icon switches | Arousal, Exposure, W&T, FHU total / vaginal / anal / oral, Milk, Lactacid, Parasites, Pregnancy, Dirtiness, Wetness, Baby health, Blood, Wounds. Independent of the player's switches |
 | **Label Offset X / Y** | Nudge the label (±200) from its place above the slot's bar |
 | **Custom label** | Shown in place of the actor's name; empty uses the name. Applied on Enter or when you leave the field |
 
@@ -138,26 +139,26 @@ Per slot (NPC 1 to 3, named after the actor tracked there; greyed out while the 
 | Group | Sliders | Applies |
 |-------|---------|---------|
 | Icon spacing | Spacing % (80-300), **iWant default** | when you release the slider |
-| Bar 0 to Bar 3 | X, Y, Size, Orientation (iWant's ten shapes) | X and Y follow the slider as you drag; size and orientation when you release it |
-| NPC slots | X, Y, Spacing | when you release the slider; the three rows and their name labels move as one cluster |
+| Bar 0 to Bar 3 | X, Y, Size, Orientation (ten shapes) | X and Y follow the slider as you drag; size and orientation when you release it |
+| NPC slots | X, Y, Spacing | when you release the slider; all rows and their name labels move as one cluster |
 | Meter stack | X, Y, Scale | when you release the slider; the stack rebuilds a moment later and shows itself for 30 seconds |
 
-**Reset NPC layout** puts the cluster back in its default corner (1100, 600) with spacing 105 and clears the per-slot label offsets. Positions need iWant Status Bars to be up (the icons are showing).
+**Reset NPC layout** puts the cluster back in its default corner (1100, 600) with spacing 105 and clears the per-slot label offsets. Positions need the status bars to be up (a few seconds after a load).
 
 What a change writes:
 
-- **Icon spacing** (*since 3.4.1*) is how far a line bar (left, right, up, down) puts each icon from the one before, in % of the icon size. iWant's own step is 150, which leaves a gap of about half an icon; 100 puts the icons edge to edge. It is a single iWant value for every line bar, so it changes the NPC bars and other mods' bars too. Circles and half circles keep their shape. iWant saves it with the game; **iWant default** puts back 150.
-- **Bars 0 to 3** are iWant's shared bars: the page writes iWant's own X, Y, size and type, the same values its MCM sliders hold, so every mod's icons in that bar move with it.
+- **Icon spacing** (*since 3.4.1*) is how far a line bar (left, right, up, down) puts each icon from the one before, in % of the icon size. The default is 150, which leaves a gap of about half an icon; 100 puts the icons edge to edge. It is one value for all bars, the NPC bars included. Circles and half circles keep their shape. **iWant default** puts back 150.
+- **Bars 0 to 3** are the player's bars. Since 4.0.0 they are SL Widgets' own and hold only its icons.
 - **The NPC cluster** writes the anchor of the [NPC Tracking](npc-tracking.md#bar-layout) cluster and its spacing.
 - **The meter stack** writes the stack's center and size.
 
-Values are iWant's 1280 × 720 stage units (see [Screen coordinates](customization.md#screen-coordinates)).
+Values are in the game's 1280 × 720 HUD units (see [Screen coordinates](customization.md#screen-coordinates)).
 
 ### Icons in the bars
 
-*Since 3.3.* Under each player bar, **Icons** lists the icons it holds, in the order the bar draws them, with the mod each comes from. **^** and **v** move an icon one place along its bar; **to 0** ... **to 3** move it to the first free place of another player bar (greyed out while that bar is full, ten icons). Any mod's icon in those bars can be moved, as in iWant's own MCM.
+*Since 3.3.* Under each player bar, **Icons** lists the icons it holds, in the order the bar draws them. **^** and **v** move an icon one place along its bar; **to 0** ... **to 3** move it to the first free place of another player bar (greyed out while that bar is full, ten icons).
 
-A move lasts until iWant loads that icon again, which puts it back in the first free place: when its switch goes off and on, a preset is loaded, the mod is enabled, or for an icon that comes and goes with its state (pregnancy, diseases, injuries). Then move it again.
+Since 4.0.0 a move is remembered in the save: the icon goes back to its place after a load, a preset, or when it comes and goes with its state (pregnancy, diseases, injuries). While such an icon is away, its place stays free for it as long as there is any other.
 
 ---
 
@@ -172,7 +173,7 @@ Loading a preset reloads every icon, which takes a second or two.
 ## Notes
 
 - Everything the pages change lives in the save.
-- Each page has a status line with **Refresh**, which reads the values again after a change in iWant's own menu or on another page.
+- Each page has a status line with **Refresh**, which reads the values again after a change on another page.
 - A bar iWant has hidden is marked *(hidden by iWant right now)*; it takes a move all the same.
 - The pages and the scripts must come from the same SL Widgets release: an older `slw_bridge.pex` under a newer DLL shows a message on the page instead of the settings.
 - On the title screen, with no game loaded, the pages say SL Widgets is not running.

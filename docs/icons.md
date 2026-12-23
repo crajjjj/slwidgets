@@ -5,7 +5,7 @@ The icons SL Widgets can display, grouped by source mod. **Stage icons** fill th
 
 
 !!! note
-    Icons are shown on a checkerboard so transparency is visible. In-game they render     over the HUD at whatever size, position, and colour you set in the iWant Status Bars MCM.     Colours here are the defaults — see [Customization](customization.md) for colour presets and custom packs.
+    Icons are shown on a checkerboard so transparency is visible. In-game they render over the HUD at whatever size, position, and colour you set on the [Positions](position-editor.md#positions) page and with the color preset. Colours here are the defaults: see [Customization](customization.md) for colour presets and custom packs.
 
 
 

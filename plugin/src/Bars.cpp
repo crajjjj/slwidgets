@@ -168,6 +168,18 @@ namespace Bars
 			g_engine.SetPins(View(a_pins));
 		}
 
+		void SetPin(Tag*, RE::BSFixedString a_name, std::int32_t a_bar, std::int32_t a_seat)
+		{
+			const Lock lock(g_lock);
+			g_engine.SetPin(View(a_name), a_bar, a_seat);
+		}
+
+		void ApplyPins(Tag*)
+		{
+			const Lock lock(g_lock);
+			g_engine.ApplyPins();
+		}
+
 		void RedrawNative(Tag*)
 		{
 			Redraw();
@@ -228,6 +240,8 @@ namespace Bars
 		a_vm->RegisterFunction("MoveIcon"sv, kScript, MoveIcon, true);
 		a_vm->RegisterFunction("GetPins"sv, kScript, GetPins, true);
 		a_vm->RegisterFunction("SetPins"sv, kScript, SetPins, true);
+		a_vm->RegisterFunction("SetPin"sv, kScript, SetPin, true);
+		a_vm->RegisterFunction("ApplyPins"sv, kScript, ApplyPins, true);
 		a_vm->RegisterFunction("Redraw"sv, kScript, RedrawNative, true);
 		a_vm->RegisterFunction("TakeOps"sv, kScript, TakeOps, true);
 		return true;
