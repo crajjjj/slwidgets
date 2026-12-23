@@ -169,7 +169,7 @@ Bool Function _diseaseOn()
 EndFunction
 
 ;override
-Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_injury_prv = EMPTY
 	iBars.releaseIcon(slwGetModName(), INJURY_STATE)
 	_releaseDisease(iBars)
@@ -184,7 +184,7 @@ Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	If target && _injuryOn()
 		_loadInjuryIcon(iBars)
 	Else
@@ -196,14 +196,14 @@ Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
 	EndIf
 EndEvent
 
-Function _releaseDisease(iWant_Status_Bars iBars)
+Function _releaseDisease(slw_bars iBars)
 	_diseaseLoaded = false
 	_disease_prv = EMPTY
 	iBars.releaseIcon(slwGetModName(), DISEASE_STATE)
 EndFunction
 
 ;override
-Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	If !target
 		Return
 	EndIf
@@ -297,13 +297,13 @@ Bool Function _hasAny(Actor target, Spell[] list)
 	Return false
 EndFunction
 
-Function _loadInjuryIcon(iWant_Status_Bars iBars)
+Function _loadInjuryIcon(slw_bars iBars)
 	; Blade and Blunt's own spell names
 	String[] d = StringUtil.Split("Unhurt,Minor Injury,Major Injury,Critical Injury", ",")
 	loadStageIcon(config, iBars, INJURY_STATE, 0, iconbasepath + "injury/injury", d)
 EndFunction
 
-Function _loadDiseaseIcon(iWant_Status_Bars iBars)
+Function _loadDiseaseIcon(slw_bars iBars)
 	String[] d = StringUtil.Split("Healthy,Infected,Worsening,Severe", ",")
 	loadStageIcon(config, iBars, DISEASE_STATE, 0, iconbasepath + "disease/disease", d)
 EndFunction

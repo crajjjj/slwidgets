@@ -26,10 +26,10 @@ Bool Function isInterfaceActive()
 EndFunction
 
 Function _ensurePrvArrays()
-	If !arousal_state_prv
+	If !arousal_state_prv || arousal_state_prv.Length < getSlotCount()
 		arousal_state_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
-	If !exposure_state_prv
+	If !exposure_state_prv || exposure_state_prv.Length < getSlotCount()
 		exposure_state_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
 EndFunction
@@ -59,7 +59,7 @@ Function initInterface()
 EndFunction
 
 ;override
-Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	arousal_state_prv[slot] = EMPTY
 	exposure_state_prv[slot] = EMPTY
@@ -79,7 +79,7 @@ Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	String arousalName = getIconNameForSlot(AROUSAL_STATE, slot)
 	String exposureName = getIconNameForSlot(EXPOSURE_STATE, slot)
@@ -98,7 +98,7 @@ Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	if !target
 		return
@@ -125,7 +125,7 @@ Int Function getArousalPercentFor(Actor target)
 	Return getArousalPercent(pArousalFaction, sla, target)
 EndFunction
 
-Function _loadArousedIcons(iWant_Status_Bars iBars, Int slot)
+Function _loadArousedIcons(slw_bars iBars, Int slot)
 	String[] s = new String[9]
 	String[] d = new String[9]
 	Int[] r = new Int[9]
@@ -203,7 +203,7 @@ Function _loadArousedIcons(iWant_Status_Bars iBars, Int slot)
 
 EndFunction
 
-Function _loadExposureIcons(iWant_Status_Bars iBars, Int slot)
+Function _loadExposureIcons(slw_bars iBars, Int slot)
 	String[] s = new String[9]
 	String[] d = new String[9]
 	Int[] r = new Int[9]

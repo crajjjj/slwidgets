@@ -7,9 +7,9 @@ namespace Layout
 {
 	constexpr int kVersion = 2;  // slw_widget_controller.editorLayout's "v="
 	constexpr int kIconsVersion = 1;  // slw_widget_controller.editorBarIcons's "v="
-	constexpr int kBars = 10;    // iWant TOTAL_STATUS_BARS
-	constexpr int kPlayerBars = 4;  // bars 0-3 hold the player's icons and belong to iWant; 4-9 are the NPC slots', laid out from the cluster anchor
-	constexpr int kNpcSlots = 3;
+	constexpr int kBars = 10;    // the bars the model keeps; the layout string names more (the NPC slots'), which Parse skips
+	constexpr int kPlayerBars = 4;  // bars 0-3 hold the player's icons; the ones after are the NPC slots', laid out from the cluster anchor
+	constexpr int kNpcSlots = 8;    // slw_util.getSlotCount() - 1; "n1".."n8" in the layout string
 	constexpr int kIconsPerBar = 10;  // iWant ICONS_PER_STATUS_BAR
 	constexpr int kOrientations = 10;  // iWant bar types: 0 left, 1 right, 2 up, 3 down, 4 circle, 5 orbit, 6-9 half circles
 
@@ -22,6 +22,8 @@ namespace Layout
 	constexpr int kMinMetersScale = 20, kMaxMetersScale = 200;
 	constexpr int kMinIconSpacing = 80, kMaxIconSpacing = 300;  // percent; Natives::kMin/kMaxIconStep, slw_widget_controller.setIconSpacing
 	constexpr int kDefaultIconSpacing = 150;  // iWant's own step
+	constexpr int kMinAutoHideSeconds = 1, kMaxAutoHideSeconds = 600;
+	constexpr int kKeyModes = 3;
 
 	// An icon seated in a player bar, as iWant labels it ("name - mod")
 	struct Icon
@@ -38,12 +40,20 @@ namespace Layout
 		int  type = 0;
 		int  size = 25;
 		bool visible = true;  // iWant's own show/hide; a hidden bar takes a move all the same
+		// The "o<bar>" entry (player bars, scripts from 4.0.0): without it the page
+		// shows none of these
+		bool hasOptions = false;
+		bool autoHide = false;
+		int  autoHideSeconds = 30;
+		bool skipHidden = true;
+		int  hotkey = -1;  // a DirectInput scan code, -1 none
+		int  keyMode = 0;  // 0 off, 1 press to toggle, 2 hold to show
 		std::vector<Icon> icons;  // seat order, which is the order the bar draws (player bars only)
 	};
 
 	struct Npc
 	{
-		int                                x = 1100;  // slot 1's primary bar anchor; slots 2-3 stack upward by stride
+		int                                x = 1100;  // slot 1's primary bar anchor; the slots after it stack upward by stride
 		int                                y = 600;
 		int                                stride = 105;
 		std::array<std::string, kNpcSlots> names;  // the actor in each slot, "" when empty
@@ -63,8 +73,8 @@ namespace Layout
 		std::array<Bar, kBars> bars;
 		Npc                    npc;
 		Meters                 meters;
-		// iWant's icon step of every line bar, percent of the icon size: -1 the
-		// scripts do not report it, 0 iWant's step could not be read
+		// The icon step of every line bar, percent of the icon size: -1 the
+		// scripts do not report it, 0 the bars are not up
 		int                    iconSpacing = -1;
 	};
 

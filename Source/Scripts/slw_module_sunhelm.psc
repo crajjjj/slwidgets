@@ -74,11 +74,11 @@ Bool Function _survivalModeOn()
 EndFunction
 
 Function _ensureArrays()
-	If !_prv
-		_prv = Utility.CreateIntArray(4, EMPTY)
+	If !_prv || _prv.Length < getSlotCount()
+		_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
-	If !_loaded
-		_loaded = Utility.CreateBoolArray(4, false)
+	If !_loaded || _loaded.Length < getSlotCount()
+		_loaded = Utility.CreateBoolArray(getSlotCount(), false)
 	EndIf
 EndFunction
 
@@ -88,8 +88,8 @@ Function resetInterface()
 	Plugin_Survival = false
 	Plugin_SurvivalImproved = false
 	_svLevel = None
-	_prv = Utility.CreateIntArray(4, EMPTY)
-	_loaded = Utility.CreateBoolArray(4, false)
+	_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
+	_loaded = Utility.CreateBoolArray(getSlotCount(), false)
 EndFunction
 
 ;override
@@ -270,7 +270,7 @@ Int Function _survivalPercent(Int need)
 	Return clampInt(((_svLevel[need].GetValue() / worst) * 100.0) as Int, 0, 100)
 EndFunction
 
-Function _release(iWant_Status_Bars iBars, Int need)
+Function _release(slw_bars iBars, Int need)
 	_loaded[need] = false
 	_prv[need] = EMPTY
 	iBars.releaseIcon(slwGetModName(), _iconName(need))
@@ -281,7 +281,7 @@ EndFunction
 ; external load call, so a release that runs while the load is in flight
 ; leaves the flag false and the next tick loads again (a no-op when the icon
 ; is there).
-Int Function _sync(iWant_Status_Bars iBars, Int need)
+Int Function _sync(slw_bars iBars, Int need)
 	Int src = _source(need)
 	If src > 0
 		If !_loaded[need]
@@ -295,7 +295,7 @@ Int Function _sync(iWant_Status_Bars iBars, Int need)
 EndFunction
 
 ;override
-Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_ensureArrays()
 	Int need = 0
 	While need < 4
@@ -313,7 +313,7 @@ Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensureArrays()
 	Int need = 0
 	While need < 4
@@ -327,7 +327,7 @@ Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensureArrays()
 	If !target || !isInterfaceActive()
 		Return
@@ -346,7 +346,7 @@ Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
 	EndWhile
 EndEvent
 
-Function _loadIcon(iWant_Status_Bars iBars, Int need)
+Function _loadIcon(slw_bars iBars, Int need)
 	String[] d
 	String path
 	If need == 0

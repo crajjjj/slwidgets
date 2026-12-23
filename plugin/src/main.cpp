@@ -1,3 +1,4 @@
+#include "Bars.h"
 #include "Bridge.h"
 #include "Env.h"
 #include "Menu.h"
@@ -47,6 +48,10 @@ namespace
 	void OnMessage(MessagingInterface::Message* a_msg)
 	{
 		try {
+			// not on kPostLoadGame: the scripts of the loaded game may have filled it by then
+			if (a_msg->type == MessagingInterface::kPreLoadGame || a_msg->type == MessagingInterface::kNewGame) {
+				Bars::Clear();
+			}
 			switch (a_msg->type) {
 			case MessagingInterface::kPostPostLoad:
 				// every SKSE plugin is loaded by now, and the framework has not started
@@ -100,6 +105,10 @@ SKSEPluginLoad(const LoadInterface* a_skse)
 
 	if (const auto* papyrus = GetPapyrusInterface(); !papyrus || !papyrus->Register(Natives::Register)) {
 		log::warn("the slw_bridge natives are not registered: the icon spacing cannot be set");
+	}
+
+	if (const auto* papyrus = GetPapyrusInterface(); !papyrus || !papyrus->Register(Bars::Register)) {
+		log::warn("the slw_barcore natives are not registered: the status bars cannot be drawn");
 	}
 
 	log::info("{} loaded.", plugin->GetName());

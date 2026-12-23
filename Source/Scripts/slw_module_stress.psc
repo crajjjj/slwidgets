@@ -95,7 +95,7 @@ Function initInterface()
 EndFunction
 
 ;override
-Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_stress_prv = EMPTY
 	_fear_prv = EMPTY
 	_phobiaCheckedAt = -1.0
@@ -113,7 +113,7 @@ Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	Bool ready = target && isInterfaceActive()
 	If ready && config.isOn(config.module_saf_stress)
 		_loadStressIcon(iBars)
@@ -130,7 +130,7 @@ Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	If !target || !isInterfaceActive()
 		Return
 	EndIf
@@ -179,12 +179,12 @@ Int Function getPhobiaCount(Actor target)
 	Return count
 EndFunction
 
-Function _loadStressIcon(iWant_Status_Bars iBars)
+Function _loadStressIcon(slw_bars iBars)
 	String[] d = StringUtil.Split("Calm,Relaxed,Uneasy,Tense,Stressed,Very Stressed,Anxious,Overwhelmed,Breaking", ",")
 	loadStageIcon(config, iBars, STRESS_STATE, 0, iconbasepath + "stress/stress", d)
 EndFunction
 
-Function _loadFearIcon(iWant_Status_Bars iBars)
+Function _loadFearIcon(slw_bars iBars)
 	String[] d = StringUtil.Split("No Phobia,1 Phobia,2 Phobias,3 Phobias,4 Phobias,5 Phobias,6 Phobias,7 Phobias,8+ Phobias", ",")
 	loadStageIcon(config, iBars, FEAR_STATE, 0, iconbasepath + "fear/fear", d)
 EndFunction

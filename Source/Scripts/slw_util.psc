@@ -17,7 +17,7 @@ Int Function GetVersion() Global
 EndFunction
 
 String Function GetVersionString() Global
-    Return "3.4.7"
+    Return "4.0.0"
 EndFunction
 
 String Function StringIfElse(Bool isTrue, String returnTrue, String returnFalse = "") Global
@@ -31,11 +31,11 @@ EndFunction
 
 ; Slot model: index 0 is the player, indices 1..N_NPC_SLOTS are tracked NPCs.
 Int Function getSlotCount() Global
-    Return 4
+    Return 9
 EndFunction
 
 Int Function getNpcSlotCount() Global
-    Return 3
+    Return 8
 EndFunction
 
 ; Returns the icon name to use for a given slot. Slot 0 (player) keeps the
@@ -317,7 +317,7 @@ EndFunction
 ; colour preset. Presets are keyed by the base name (no _NPCn suffix), like the
 ; older modules do it; config.loadIconForSlot puts an NPC slot's icon straight
 ; into that slot's bar. Loading an icon that is already loaded does nothing.
-Function loadStageIcon(slw_config cfg, iWant_Status_Bars iBars, String baseName, Int slot, String basepath, String[] captions) Global
+Function loadStageIcon(slw_config cfg, slw_bars iBars, String baseName, Int slot, String basepath, String[] captions) Global
 	Int n = captions.Length
 	String[] s = Utility.CreateStringArray(n)
 	Int[] r = Utility.CreateIntArray(n)

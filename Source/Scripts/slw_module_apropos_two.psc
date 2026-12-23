@@ -33,13 +33,13 @@ Bool Function isInterfaceActive()
 EndFunction
 
 Function _ensurePrvArrays()
-	If !vag_prv
+	If !vag_prv || vag_prv.Length < getSlotCount()
 		vag_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
-	If !oral_prv
+	If !oral_prv || oral_prv.Length < getSlotCount()
 		oral_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
-	If !anal_prv
+	If !anal_prv || anal_prv.Length < getSlotCount()
 		anal_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
 EndFunction
@@ -75,7 +75,7 @@ Function initInterface()
 EndFunction
 
 ;override
-Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	vag_prv[slot] = EMPTY
 	oral_prv[slot] = EMPTY
@@ -97,7 +97,7 @@ Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	String oralName = getIconNameForSlot(ORAL_STATE, slot)
 	String analName = getIconNameForSlot(ANAL_STATE, slot)
@@ -117,7 +117,7 @@ Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	if !target
 		return
@@ -160,7 +160,7 @@ Int[] Function _readWearStates(Actor target)
 	Return _wearCache
 EndFunction
 
-Function _loadApropos2Oral(iWant_Status_Bars iBars, Int slot)
+Function _loadApropos2Oral(slw_bars iBars, Int slot)
 	String[] s = new String[9]
 	String[] d = new String[9]
 	Int[] r = new Int[9]
@@ -238,7 +238,7 @@ Function _loadApropos2Oral(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(ORAL_STATE, slot), d, s, r, g, b, a, slot)
 EndFunction
 
-Function _loadApropos2Anal(iWant_Status_Bars iBars, Int slot)
+Function _loadApropos2Anal(slw_bars iBars, Int slot)
 	String[] s = new String[9]
 	String[] d = new String[9]
 	Int[] r = new Int[9]
@@ -317,7 +317,7 @@ Function _loadApropos2Anal(iWant_Status_Bars iBars, Int slot)
 
 EndFunction
 
-Function _loadApropos2Vag(iWant_Status_Bars iBars, Int slot)
+Function _loadApropos2Vag(slw_bars iBars, Int slot)
 	String[] s = new String[9]
 	String[] d = new String[9]
 	Int[] r = new Int[9]

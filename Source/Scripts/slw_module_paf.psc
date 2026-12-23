@@ -32,10 +32,10 @@ Bool Function isInterfaceActive()
 EndFunction
 
 Function _ensurePrvArrays()
-	If !pee_state_prv
+	If !pee_state_prv || pee_state_prv.Length < getSlotCount()
 		pee_state_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
-	If !poop_state_prv
+	If !poop_state_prv || poop_state_prv.Length < getSlotCount()
 		poop_state_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
 EndFunction
@@ -97,7 +97,7 @@ Function initInterface()
 EndFunction
 
 ;override
-Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	pee_state_prv[slot] = EMPTY
 	poop_state_prv[slot] = EMPTY
@@ -112,7 +112,7 @@ Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	If config.isOn(config.module_paf_pee) && isInterfaceActive()
 		_loadPeeIcons(iBars)
@@ -129,7 +129,7 @@ Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	if (config.isOn(config.module_paf_pee) && isInterfaceActive())
 		int pee_state_curr = getPeeLevel()
@@ -185,7 +185,7 @@ EndFunction
 
 
 
-Function _loadPeeIcons(iWant_Status_Bars iBars)
+Function _loadPeeIcons(slw_bars iBars)
 	String[] s = new String[5]
 	String[] d = new String[5]
 	Int[] r = new Int[5]
@@ -236,7 +236,7 @@ Function _loadPeeIcons(iWant_Status_Bars iBars)
 
 EndFunction
 
-Function _loadPooIcons(iWant_Status_Bars iBars)
+Function _loadPooIcons(slw_bars iBars)
 	String[] s = new String[5]
 	String[] d = new String[5]
 	Int[] r = new Int[5]

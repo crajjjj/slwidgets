@@ -1,14 +1,14 @@
 #include "SettingsPage.h"
 
 #include "Bridge.h"
+#include "KeyCapture.h"
 #include "PageCommon.h"
 #include "Text.h"
 #include "Translations.h"
 
 // Render runs inside the framework's callback for a page, on its render
-// thread; OnMenuClosed and OnVmReset come from the game thread, the input
-// callback from the input thread. g_lock keeps the pages apart from the first
-// two; the capture hands its key over through atomics.
+// thread; OnMenuClosed and OnVmReset come from the game thread. g_lock keeps
+// them apart. A hotkey row takes its key through KeyCapture.
 
 namespace Settings
 {
@@ -21,7 +21,6 @@ namespace Settings
 		constexpr double kAfterAction = 2.5;   // a button usually starts more work than a value does
 		constexpr double kColorPush = 0.25;    // seconds between writes while a colour is being picked
 		constexpr std::size_t kTextCapacity = 256;  // a longer text is shown, not edited: the field would cut it
-		constexpr std::int64_t kCaptureGraceMs = 500;  // the armed hotkey row not drawn for this long: the page was left
 
 		enum class Kind
 		{
@@ -80,12 +79,6 @@ namespace Settings
 			{ { Bridge::Query::Npc, "NPC settings", "SL Widgets is not running: load a game, then Refresh." },
 				"A slot fills when you aim at an NPC and press the hotkey. The cluster's place is on the Positions page." },
 		} };
-
-		// The hotkey capture: armed on the page, filled by the input callback
-		std::atomic<bool>         g_capturing{ false };
-		std::atomic<int>          g_captured{ -2 };  // -2: nothing captured
-		std::atomic<std::int64_t> g_captureSeen{ 0 };  // steady ms when the armed row was last drawn
-		std::string       g_captureKey;       // the row armed, under g_lock
 
 		using Text::Fields;
 
@@ -150,7 +143,7 @@ namespace Settings
 						row.label = Translations::Get(f[3]);
 						row.help = Translations::Get(f[4]);
 						for (const auto option : Text::Split(f[5], ';')) {
-							row.options.emplace_back(option);
+							row.options.push_back(Translations::Get(option));  // plain text comes back as it is
 						}
 					}
 				} else if (tag == "s"sv) {
@@ -237,56 +230,21 @@ namespace Settings
 			a_page.state.SetStatus("Settings read.", false);
 		}
 
-		std::int64_t SteadyMs()
-		{
-			return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-		}
-
-		std::string KeyName(int a_code)
-		{
-			static const std::unordered_map<int, const char*> kNames{
-				{ 0x02, "1" }, { 0x03, "2" }, { 0x04, "3" }, { 0x05, "4" }, { 0x06, "5" }, { 0x07, "6" }, { 0x08, "7" }, { 0x09, "8" }, { 0x0A, "9" }, { 0x0B, "0" },
-				{ 0x0C, "-" }, { 0x0D, "=" }, { 0x0E, "Backspace" }, { 0x0F, "Tab" },
-				{ 0x10, "Q" }, { 0x11, "W" }, { 0x12, "E" }, { 0x13, "R" }, { 0x14, "T" }, { 0x15, "Y" }, { 0x16, "U" }, { 0x17, "I" }, { 0x18, "O" }, { 0x19, "P" },
-				{ 0x1A, "[" }, { 0x1B, "]" }, { 0x1C, "Enter" }, { 0x1D, "Left Ctrl" },
-				{ 0x1E, "A" }, { 0x1F, "S" }, { 0x20, "D" }, { 0x21, "F" }, { 0x22, "G" }, { 0x23, "H" }, { 0x24, "J" }, { 0x25, "K" }, { 0x26, "L" },
-				{ 0x27, ";" }, { 0x28, "'" }, { 0x29, "`" }, { 0x2A, "Left Shift" }, { 0x2B, "\\" },
-				{ 0x2C, "Z" }, { 0x2D, "X" }, { 0x2E, "C" }, { 0x2F, "V" }, { 0x30, "B" }, { 0x31, "N" }, { 0x32, "M" },
-				{ 0x33, "," }, { 0x34, "." }, { 0x35, "/" }, { 0x36, "Right Shift" }, { 0x37, "Num *" }, { 0x38, "Left Alt" }, { 0x39, "Space" }, { 0x3A, "Caps Lock" },
-				{ 0x3B, "F1" }, { 0x3C, "F2" }, { 0x3D, "F3" }, { 0x3E, "F4" }, { 0x3F, "F5" }, { 0x40, "F6" }, { 0x41, "F7" }, { 0x42, "F8" }, { 0x43, "F9" }, { 0x44, "F10" },
-				{ 0x45, "Num Lock" }, { 0x46, "Scroll Lock" },
-				{ 0x47, "Num 7" }, { 0x48, "Num 8" }, { 0x49, "Num 9" }, { 0x4A, "Num -" }, { 0x4B, "Num 4" }, { 0x4C, "Num 5" }, { 0x4D, "Num 6" }, { 0x4E, "Num +" },
-				{ 0x4F, "Num 1" }, { 0x50, "Num 2" }, { 0x51, "Num 3" }, { 0x52, "Num 0" }, { 0x53, "Num ." }, { 0x57, "F11" }, { 0x58, "F12" },
-				{ 0x9C, "Num Enter" }, { 0x9D, "Right Ctrl" }, { 0xB5, "Num /" }, { 0xB8, "Right Alt" }, { 0xC5, "Pause" },
-				{ 0xC7, "Home" }, { 0xC8, "Up" }, { 0xC9, "Page Up" }, { 0xCB, "Left" }, { 0xCD, "Right" }, { 0xCF, "End" }, { 0xD0, "Down" }, { 0xD1, "Page Down" },
-				{ 0xD2, "Insert" }, { 0xD3, "Delete" },
-			};
-			if (a_code < 0) {
-				return "none";
-			}
-			const auto found = kNames.find(a_code);
-			return found != kNames.end() ? std::string{ found->second } : std::format("key 0x{:02X}", a_code);
-		}
-
 		void DrawKey(Page& a_page, Row& a_row, double a_now)
 		{
-			Ui::TextUnformatted(std::format("{}: {}", a_row.label, KeyName(a_row.value)).c_str());
+			Ui::TextUnformatted(std::format("{}: {}", a_row.label, KeyCapture::KeyName(a_row.value)).c_str());
 			PageCommon::Tooltip(a_row.help);
 			Ui::SameLine(0.0f, -1.0f);
-			if (g_capturing.load() && g_captureKey == a_row.key) {
-				g_captureSeen.store(SteadyMs());
+			if (KeyCapture::Armed(a_row.key)) {
 				Colored(PageCommon::kOk, "press a key...");
 				Ui::SameLine(0.0f, -1.0f);
 				if (Ui::SmallButton("Cancel")) {
-					g_capturing.store(false);
+					KeyCapture::Cancel();
 				}
 				return;
 			}
 			if (Ui::SmallButton("Set")) {
-				g_captureKey = a_row.key;
-				g_captured.store(-2);
-				g_captureSeen.store(SteadyMs());
-				g_capturing.store(true);
+				KeyCapture::Arm(a_row.key);
 			}
 			Ui::SameLine(0.0f, -1.0f);
 			if (Ui::SmallButton("Clear")) {
@@ -392,7 +350,7 @@ namespace Settings
 						const bool left = Ui::IsItemDeactivatedAfterEdit();
 						ui.wasActive = Ui::IsItemActive();
 						if (ui.wasActive) {
-							g_capturing.store(false);  // typing here, not picking a hotkey
+							KeyCapture::Cancel();  // typing here, not picking a hotkey
 						}
 						// '|' separates the rows the scripts send back: a label holding one
 						// would break the page that reads it
@@ -434,16 +392,15 @@ namespace Settings
 			}
 		}
 
-		// A key the capture took for the row armed on this page
+		// A key the capture took for a hotkey row of this page
 		void ApplyCapture(Page& a_page, double a_now)
 		{
-			const int code = g_captured.load();
-			if (code == -2) {
-				return;
-			}
 			for (auto& row : a_page.rows) {
-				if (row.kind == Kind::Key && row.key == g_captureKey) {
-					g_captured.store(-2);
+				if (row.kind != Kind::Key) {
+					continue;
+				}
+				const int code = KeyCapture::Take(row.key);
+				if (code != KeyCapture::kNone) {
 					row.value = code;
 					Write(a_page, row, std::to_string(code), a_now, kConfirmAfter);
 					return;
@@ -451,31 +408,6 @@ namespace Settings
 			}
 		}
 
-		// Called by the framework for each input event; consumes the key it takes.
-		// Escape is left alone: the framework closes its menu on it.
-		bool __stdcall OnInput(RE::InputEvent* a_event)
-		{
-			if (g_capturing.load() && SteadyMs() - g_captureSeen.load() > kCaptureGraceMs) {
-				// the page with the armed row is not on screen any more: a key typed
-				// elsewhere (a preset name) is not the hotkey
-				g_capturing.store(false);
-			}
-			if (!g_capturing.load() || !a_event || a_event->GetEventType() != RE::INPUT_EVENT_TYPE::kButton ||
-				a_event->GetDevice() != RE::INPUT_DEVICE::kKeyboard) {
-				return false;
-			}
-			const auto* button = a_event->AsButtonEvent();
-			if (!button || !button->IsDown()) {
-				return false;
-			}
-			const auto code = static_cast<int>(button->GetIDCode());
-			if (code == 0x01) {
-				return false;
-			}
-			g_captured.store(code);
-			g_capturing.store(false);
-			return true;
-		}
 	}
 
 	void Render(PageId a_page)
@@ -518,7 +450,7 @@ namespace Settings
 	void OnMenuClosed()
 	{
 		std::scoped_lock lock{ g_lock };
-		g_capturing.store(false);
+		KeyCapture::Cancel();
 		for (auto& page : g_pages) {
 			for (auto& row : page.rows) {
 				if (row.key.empty() || (row.kind != Kind::Int && row.kind != Kind::Color)) {
@@ -541,8 +473,7 @@ namespace Settings
 	void OnVmReset()
 	{
 		std::scoped_lock lock{ g_lock };
-		g_capturing.store(false);
-		g_captured.store(-2);
+		KeyCapture::Reset();
 		for (auto& page : g_pages) {
 			page.have = false;
 			page.rows.clear();
@@ -555,6 +486,6 @@ namespace Settings
 
 	void RegisterInput()
 	{
-		SKSEMenuFramework::AddInputEvent(&OnInput);  // lives as long as the game
+		KeyCapture::Register();
 	}
 }

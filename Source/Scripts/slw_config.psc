@@ -3,6 +3,18 @@ import slw_util
 import slw_log
 
 slw_widget_controller Property widget_controller auto
+; 4.0.0: SL Widgets' own status bars, on the modules quest (filled in the plugin)
+slw_bars Property bars Auto
+
+; The bars, also for a save whose slw_config was made before the property
+; existed, should the plugin's value not reach it: the script sits on the
+; modules quest.
+slw_bars Function getBars()
+	If !bars
+		bars = Game.GetFormFromFile(0x000801, "SLWidgets.esp") As slw_bars
+	EndIf
+	Return bars
+EndFunction
 
 slw_module_sla Property module_sla auto
 slw_module_apropos_two  property module_apropos_two auto
@@ -91,11 +103,24 @@ Int Property npc3_labelId = -1 Auto Hidden
 String Property npc1_customLabel = "" Auto Hidden
 String Property npc2_customLabel = "" Auto Hidden
 String Property npc3_customLabel = "" Auto Hidden
+; 4.0.0: slots 4-8, indexed by slot (0-3 unused: those keep the properties
+; above, which the saves hold)
+Actor[] _npcMore
+Int[] _npcMoreLabelId
+String[] _npcMoreLabel
+
+Function _ensureNpcMore()
+	If !_npcMore || _npcMore.Length < 9
+		_npcMore = new Actor[9]
+		_npcMoreLabelId = Utility.CreateIntArray(9, -1)
+		_npcMoreLabel = Utility.CreateStringArray(9, "")
+	EndIf
+EndFunction
 
 ; Hotkey for crosshair-pick assignment (-1 = unset)
 Int Property npcHotkey = -1 Auto Hidden
 
-; Per-slot sub-toggle enables. Arrays sized N_SLOTS=4 (index 0 is player, 1..3 are NPCs).
+; Per-slot sub-toggle enables. Arrays sized 9 since 4.0.0 (index 0 is the player, 1..8 are NPCs).
 ; Each parallels a player sub-toggle (module_sla_arousal etc.) so NPCs can opt in
 ; to specific icons independently of the player.
 Bool[] _slot_use_sla_arousal
@@ -208,65 +233,114 @@ Function _ensureSlotToggles()
 	; Other sub-toggles are off by default for NPCs — enabling them per slot
 	; can push past the bar cap and overflow into another NPC's bar.
 	If !_slot_use_sla_arousal
-		_slot_use_sla_arousal = Utility.CreateBoolArray(4, True)
+		_slot_use_sla_arousal = Utility.CreateBoolArray(9, True)
 	EndIf
 	If !_slot_use_sla_exposure
-		_slot_use_sla_exposure = new Bool[4]
+		_slot_use_sla_exposure = new Bool[9]
 		_slot_use_sla_exposure[0] = True
 	EndIf
 	If !_slot_use_ap2
-		_slot_use_ap2 = Utility.CreateBoolArray(4, True)
+		_slot_use_ap2 = Utility.CreateBoolArray(9, True)
 	EndIf
 	If !_slot_use_fhu_cum
-		_slot_use_fhu_cum = Utility.CreateBoolArray(4, True)
+		_slot_use_fhu_cum = Utility.CreateBoolArray(9, True)
 	EndIf
 	If !_slot_use_fhu_anal
-		_slot_use_fhu_anal = new Bool[4]
+		_slot_use_fhu_anal = new Bool[9]
 		_slot_use_fhu_anal[0] = True
 	EndIf
 	If !_slot_use_fhu_vaginal
-		_slot_use_fhu_vaginal = new Bool[4]
+		_slot_use_fhu_vaginal = new Bool[9]
 		_slot_use_fhu_vaginal[0] = True
 	EndIf
 	If !_slot_use_fhu_oral
-		_slot_use_fhu_oral = new Bool[4]
+		_slot_use_fhu_oral = new Bool[9]
 		_slot_use_fhu_oral[0] = True
 	EndIf
 	If !_slot_use_mme_milk
-		_slot_use_mme_milk = Utility.CreateBoolArray(4, True)
+		_slot_use_mme_milk = Utility.CreateBoolArray(9, True)
 	EndIf
 	If !_slot_use_mme_lactacid
-		_slot_use_mme_lactacid = new Bool[4]
+		_slot_use_mme_lactacid = new Bool[9]
 		_slot_use_mme_lactacid[0] = True
 	EndIf
 	If !_slot_use_slp
-		_slot_use_slp = new Bool[4]
+		_slot_use_slp = new Bool[9]
 		_slot_use_slp[0] = True
 	EndIf
 	If !_slot_use_preg
-		_slot_use_preg = Utility.CreateBoolArray(4, True)
+		_slot_use_preg = Utility.CreateBoolArray(9, True)
 	EndIf
 	; 3.0.0: off for NPCs by default, same bar-cap reasoning as above
 	If !_slot_use_dirt
-		_slot_use_dirt = new Bool[4]
+		_slot_use_dirt = new Bool[9]
 		_slot_use_dirt[0] = True
 	EndIf
 	If !_slot_use_wet
-		_slot_use_wet = new Bool[4]
+		_slot_use_wet = new Bool[9]
 		_slot_use_wet[0] = True
 	EndIf
 	If !_slot_use_baby
-		_slot_use_baby = new Bool[4]
+		_slot_use_baby = new Bool[9]
 		_slot_use_baby[0] = True
 	EndIf
 	; 3.4.1: off for NPCs by default, as the 3.0.0 ones
 	If !_slot_use_blood
-		_slot_use_blood = new Bool[4]
+		_slot_use_blood = new Bool[9]
 		_slot_use_blood[0] = True
 	EndIf
 	If !_slot_use_wounds
-		_slot_use_wounds = new Bool[4]
+		_slot_use_wounds = new Bool[9]
 		_slot_use_wounds[0] = True
+	EndIf
+	; 4.0.0: 8 NPC slots. A save from before holds arrays of 4.
+	If _slot_use_sla_arousal.Length < 9
+		_slot_use_sla_arousal = Utility.ResizeBoolArray(_slot_use_sla_arousal, 9, True)
+	EndIf
+	If _slot_use_sla_exposure.Length < 9
+		_slot_use_sla_exposure = Utility.ResizeBoolArray(_slot_use_sla_exposure, 9, False)
+	EndIf
+	If _slot_use_ap2.Length < 9
+		_slot_use_ap2 = Utility.ResizeBoolArray(_slot_use_ap2, 9, True)
+	EndIf
+	If _slot_use_fhu_cum.Length < 9
+		_slot_use_fhu_cum = Utility.ResizeBoolArray(_slot_use_fhu_cum, 9, True)
+	EndIf
+	If _slot_use_fhu_anal.Length < 9
+		_slot_use_fhu_anal = Utility.ResizeBoolArray(_slot_use_fhu_anal, 9, False)
+	EndIf
+	If _slot_use_fhu_vaginal.Length < 9
+		_slot_use_fhu_vaginal = Utility.ResizeBoolArray(_slot_use_fhu_vaginal, 9, False)
+	EndIf
+	If _slot_use_fhu_oral.Length < 9
+		_slot_use_fhu_oral = Utility.ResizeBoolArray(_slot_use_fhu_oral, 9, False)
+	EndIf
+	If _slot_use_mme_milk.Length < 9
+		_slot_use_mme_milk = Utility.ResizeBoolArray(_slot_use_mme_milk, 9, True)
+	EndIf
+	If _slot_use_mme_lactacid.Length < 9
+		_slot_use_mme_lactacid = Utility.ResizeBoolArray(_slot_use_mme_lactacid, 9, False)
+	EndIf
+	If _slot_use_slp.Length < 9
+		_slot_use_slp = Utility.ResizeBoolArray(_slot_use_slp, 9, False)
+	EndIf
+	If _slot_use_preg.Length < 9
+		_slot_use_preg = Utility.ResizeBoolArray(_slot_use_preg, 9, True)
+	EndIf
+	If _slot_use_dirt.Length < 9
+		_slot_use_dirt = Utility.ResizeBoolArray(_slot_use_dirt, 9, False)
+	EndIf
+	If _slot_use_wet.Length < 9
+		_slot_use_wet = Utility.ResizeBoolArray(_slot_use_wet, 9, False)
+	EndIf
+	If _slot_use_baby.Length < 9
+		_slot_use_baby = Utility.ResizeBoolArray(_slot_use_baby, 9, False)
+	EndIf
+	If _slot_use_blood.Length < 9
+		_slot_use_blood = Utility.ResizeBoolArray(_slot_use_blood, 9, False)
+	EndIf
+	If _slot_use_wounds.Length < 9
+		_slot_use_wounds = Utility.ResizeBoolArray(_slot_use_wounds, 9, False)
 	EndIf
 EndFunction
 
@@ -429,22 +503,15 @@ Bool[] Function getMeterSwitches()
 	Return _meter_use
 EndFunction
 
-; Wraps iBars.loadIcon. For NPC slots, registers the icon without triggering
-; iWant's auto-placement draw, relocates the bar assignment to the slot's
-; dedicated bar, then triggers a single _drawAllBars so the icon appears
-; directly in the NPC bar instead of momentarily at bar 0 (the player's bar).
-Int Function loadIconForSlot(iWant_Status_Bars iBars, String iconName, String[] stateNames, String[] files, Int[] r, Int[] g, Int[] b, Int[] a, Int slot)
-	If slot == 0
-		; Player — let iWant handle placement as usual
+; Loads an icon for a slot: the player's goes where the player last put it
+; (else the first player bar with room), an NPC slot's straight into that
+; slot's two bars.
+Int Function loadIconForSlot(slw_bars iBars, String iconName, String[] stateNames, String[] files, Int[] r, Int[] g, Int[] b, Int[] a, Int slot)
+	If slot == 0 || !widget_controller
 		Return iBars.loadIcon(slwGetModName(), iconName, stateNames, files, r, g, b, a)
 	EndIf
-	; NPC — suppress the initial draw, relocate, then redraw once
-	Int id = iBars.loadIcon(slwGetModName(), iconName, stateNames, files, r, g, b, a, False)
-	If widget_controller
-		widget_controller._placeOneIconInSlotBar(iconName, slot)
-		iBars._drawAllBars()
-	EndIf
-	Return id
+	Int primary = widget_controller._getBarForSlot(slot)
+	Return iBars.loadIconInBar(iconName, files, r, g, b, a, primary, primary + 1)
 EndFunction
 
 ; --- NPC slot management ---
@@ -456,6 +523,9 @@ Actor Function getNpcSlot(Int slot)
 		Return npc2
 	ElseIf slot == 3
 		Return npc3
+	ElseIf slot >= 4 && slot <= 8
+		_ensureNpcMore()
+		Return _npcMore[slot]
 	EndIf
 	Return None
 EndFunction
@@ -467,6 +537,9 @@ Function setNpcSlot(Int slot, Actor a)
 		npc2 = a
 	ElseIf slot == 3
 		npc3 = a
+	ElseIf slot >= 4 && slot <= 8
+		_ensureNpcMore()
+		_npcMore[slot] = a
 	EndIf
 EndFunction
 
@@ -477,6 +550,9 @@ Int Function getNpcLabelId(Int slot)
 		Return npc2_labelId
 	ElseIf slot == 3
 		Return npc3_labelId
+	ElseIf slot >= 4 && slot <= 8
+		_ensureNpcMore()
+		Return _npcMoreLabelId[slot]
 	EndIf
 	Return -1
 EndFunction
@@ -488,6 +564,9 @@ Function setNpcLabelId(Int slot, Int id)
 		npc2_labelId = id
 	ElseIf slot == 3
 		npc3_labelId = id
+	ElseIf slot >= 4 && slot <= 8
+		_ensureNpcMore()
+		_npcMoreLabelId[slot] = id
 	EndIf
 EndFunction
 
@@ -498,6 +577,9 @@ String Function getNpcCustomLabel(Int slot)
 		Return npc2_customLabel
 	ElseIf slot == 3
 		Return npc3_customLabel
+	ElseIf slot >= 4 && slot <= 8
+		_ensureNpcMore()
+		Return _npcMoreLabel[slot]
 	EndIf
 	Return ""
 EndFunction
@@ -509,6 +591,9 @@ Function setNpcCustomLabel(Int slot, String text)
 		npc2_customLabel = text
 	ElseIf slot == 3
 		npc3_customLabel = text
+	ElseIf slot >= 4 && slot <= 8
+		_ensureNpcMore()
+		_npcMoreLabel[slot] = text
 	EndIf
 EndFunction
 
@@ -524,6 +609,14 @@ Int Function findNpcSlot(Actor a)
 	ElseIf a == npc3
 		Return 3
 	EndIf
+	_ensureNpcMore()
+	Int slot = 4
+	While slot <= 8
+		If _npcMore[slot] == a
+			Return slot
+		EndIf
+		slot += 1
+	EndWhile
 	Return 0
 EndFunction
 
@@ -538,6 +631,14 @@ Int Function findFirstEmptyNpcSlot()
 	If !npc3
 		Return 3
 	EndIf
+	_ensureNpcMore()
+	Int slot = 4
+	While slot <= 8
+		If !_npcMore[slot]
+			Return slot
+		EndIf
+		slot += 1
+	EndWhile
 	Return 0
 EndFunction
 
@@ -654,7 +755,7 @@ EndFunction
 ; The modules that track NPCs get every slot; the player-only ones (PAF,
 ; Defeat, and of the 3.0.0 set SunHelm, SPH, Stress and Fear, injuries and
 ; diseases) only slot 0.
-Function moduleWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Function moduleWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	module_sla.onWidgetToggleUpdate(iBars, target, slot)
 	module_apropos_two.onWidgetToggleUpdate(iBars, target, slot)
 	module_fhu.onWidgetToggleUpdate(iBars, target, slot)
@@ -674,7 +775,7 @@ Function moduleWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slo
 EndFunction
 
 ;doesn't work async with ibars
-Function moduleWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
+Function moduleWidgetReload(slw_bars iBars, Actor target, Int slot)
 	module_sla.onWidgetReload(iBars, target, slot)
 	module_apropos_two.onWidgetReload(iBars, target, slot)
 	module_fhu.onWidgetReload(iBars, target, slot)
@@ -694,7 +795,7 @@ Function moduleWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
 EndFunction
 
 ;doesn't work async with ibars
-Function moduleWidgetStateUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Function moduleWidgetStateUpdate(slw_bars iBars, Actor target, Int slot)
 	module_sla.onWidgetStatusUpdate(iBars, target, slot)
 	module_apropos_two.onWidgetStatusUpdate(iBars, target, slot)
 	module_fhu.onWidgetStatusUpdate(iBars, target, slot)
@@ -1011,6 +1112,14 @@ Function _loadMeterSettings(String path)
 	If x != wc.metersX || y != wc.metersY || scale != wc.metersScale
 		wc.setMetersLayout(x, y, scale)
 	EndIf
+	Int style = _presetInt(path, "meters.style", wc.metersStyle, 0, 7)
+	If style != wc.metersStyle
+		wc.setMetersStyle(style)
+	EndIf
+	Bool upright = jsonutil.GetPathBoolValue(path, "meters.upright", wc.metersUpright)
+	If upright != wc.metersUpright
+		wc.setMetersUpright(upright)
+	EndIf
 EndFunction
 
 
@@ -1030,6 +1139,8 @@ Function _saveMeterSettings(String path)
 	jsonutil.SetPathIntValue(path, "meters.x", wc.metersX)
 	jsonutil.SetPathIntValue(path, "meters.y", wc.metersY)
 	jsonutil.SetPathIntValue(path, "meters.scale", wc.metersScale)
+	jsonutil.SetPathIntValue(path, "meters.style", wc.metersStyle)
+	jsonutil.SetPathIntValue(path, "meters.upright", wc.metersUpright as Int)
 EndFunction
 
 ; The preset key of a 3.0.0+ NPC toggle, as one whole literal per slot: the
@@ -1042,42 +1153,92 @@ String Function _npcPresetKey(Int slot, Int subCode)
 			Return "npc.1.dirt"
 		ElseIf slot == 2
 			Return "npc.2.dirt"
+		ElseIf slot == 3
+			Return "npc.3.dirt"
+		ElseIf slot == 4
+			Return "npc.4.dirt"
+		ElseIf slot == 5
+			Return "npc.5.dirt"
+		ElseIf slot == 6
+			Return "npc.6.dirt"
+		ElseIf slot == 7
+			Return "npc.7.dirt"
 		EndIf
-		Return "npc.3.dirt"
+		Return "npc.8.dirt"
 	ElseIf subCode == MOD_WET
 		If slot == 1
 			Return "npc.1.wet"
 		ElseIf slot == 2
 			Return "npc.2.wet"
+		ElseIf slot == 3
+			Return "npc.3.wet"
+		ElseIf slot == 4
+			Return "npc.4.wet"
+		ElseIf slot == 5
+			Return "npc.5.wet"
+		ElseIf slot == 6
+			Return "npc.6.wet"
+		ElseIf slot == 7
+			Return "npc.7.wet"
 		EndIf
-		Return "npc.3.wet"
+		Return "npc.8.wet"
 	ElseIf subCode == MOD_BLOOD
 		If slot == 1
 			Return "npc.1.blood"
 		ElseIf slot == 2
 			Return "npc.2.blood"
+		ElseIf slot == 3
+			Return "npc.3.blood"
+		ElseIf slot == 4
+			Return "npc.4.blood"
+		ElseIf slot == 5
+			Return "npc.5.blood"
+		ElseIf slot == 6
+			Return "npc.6.blood"
+		ElseIf slot == 7
+			Return "npc.7.blood"
 		EndIf
-		Return "npc.3.blood"
+		Return "npc.8.blood"
 	ElseIf subCode == MOD_WOUNDS
 		If slot == 1
 			Return "npc.1.wounds"
 		ElseIf slot == 2
 			Return "npc.2.wounds"
+		ElseIf slot == 3
+			Return "npc.3.wounds"
+		ElseIf slot == 4
+			Return "npc.4.wounds"
+		ElseIf slot == 5
+			Return "npc.5.wounds"
+		ElseIf slot == 6
+			Return "npc.6.wounds"
+		ElseIf slot == 7
+			Return "npc.7.wounds"
 		EndIf
-		Return "npc.3.wounds"
+		Return "npc.8.wounds"
 	EndIf
 	If slot == 1
 		Return "npc.1.baby"
 	ElseIf slot == 2
 		Return "npc.2.baby"
+	ElseIf slot == 3
+		Return "npc.3.baby"
+	ElseIf slot == 4
+		Return "npc.4.baby"
+	ElseIf slot == 5
+		Return "npc.5.baby"
+	ElseIf slot == 6
+		Return "npc.6.baby"
+	ElseIf slot == 7
+		Return "npc.7.baby"
 	EndIf
-	Return "npc.3.baby"
+	Return "npc.8.baby"
 EndFunction
 
 Function _loadNpcSlotToggles(String path)
 	_ensureSlotToggles()
 	Int slot = 1
-	While slot <= 3
+	While slot <= 8
 		String base = "npc." + slot + "."
 		_slot_use_sla_arousal[slot] = jsonutil.GetPathBoolValue(path, base + "sla_arousal", _slot_use_sla_arousal[slot])
 		_slot_use_sla_exposure[slot] = jsonutil.GetPathBoolValue(path, base + "sla_exposure", _slot_use_sla_exposure[slot])
@@ -1146,7 +1307,7 @@ EndFunction
 Function _saveNpcSlotToggles(String path)
 	_ensureSlotToggles()
 	Int slot = 1
-	While slot <= 3
+	While slot <= 8
 		String base = "npc." + slot + "."
 		jsonutil.SetPathIntValue(path, base + "sla_arousal", _slot_use_sla_arousal[slot] as Int)
 		jsonutil.SetPathIntValue(path, base + "sla_exposure", _slot_use_sla_exposure[slot] as Int)
@@ -1425,16 +1586,16 @@ Function _saveLayoutSettings(String path)
 	jsonutil.SetPathIntValue(path, "npcgroup.x", wc.npcGroupX)
 	jsonutil.SetPathIntValue(path, "npcgroup.y", wc.npcGroupY)
 	jsonutil.SetPathIntValue(path, "npcgroup.spacing", wc.npcVerticalSpacing)
-	iWant_Status_Bars bars = wc.iBars
-	If !bars || !bars.isReady()
+	slw_bars sb = getBars()
+	If !sb || !sb.isReady()
 		Return
 	EndIf
 	Int bar = 0
 	While bar < 4
-		jsonutil.SetPathIntValue(path, _barPresetKey(bar, 0), bars._getBarX(bar))
-		jsonutil.SetPathIntValue(path, _barPresetKey(bar, 1), bars._getBarY(bar))
-		jsonutil.SetPathIntValue(path, _barPresetKey(bar, 2), bars._getBarIconSize(bar))
-		jsonutil.SetPathIntValue(path, _barPresetKey(bar, 3), bars._getBarType(bar))
+		jsonutil.SetPathIntValue(path, _barPresetKey(bar, 0), sb._getBarX(bar))
+		jsonutil.SetPathIntValue(path, _barPresetKey(bar, 1), sb._getBarY(bar))
+		jsonutil.SetPathIntValue(path, _barPresetKey(bar, 2), sb._getBarIconSize(bar))
+		jsonutil.SetPathIntValue(path, _barPresetKey(bar, 3), sb._getBarType(bar))
 		bar += 1
 	EndWhile
 	Int spacing = wc.getIconSpacing()
@@ -1454,8 +1615,8 @@ Function _loadLayoutSettings(String path)
 	If !wc
 		Return
 	EndIf
-	iWant_Status_Bars bars = wc.iBars
-	If !bars || !bars.isReady()
+	slw_bars sb = getBars()
+	If !sb || !sb.isReady()
 		Return
 	EndIf
 	If wc.hasBarsAPI()
@@ -1470,10 +1631,10 @@ Function _loadLayoutSettings(String path)
 	EndIf
 	Int bar = 0
 	While bar < 4
-		Int x = bars._getBarX(bar)
-		Int y = bars._getBarY(bar)
-		Int size = bars._getBarIconSize(bar)
-		Int type = bars._getBarType(bar)
+		Int x = sb._getBarX(bar)
+		Int y = sb._getBarY(bar)
+		Int size = sb._getBarIconSize(bar)
+		Int type = sb._getBarType(bar)
 		Int nx = _presetInt(path, _barPresetKey(bar, 0), x, -10000, 10000)
 		Int ny = _presetInt(path, _barPresetKey(bar, 1), y, -10000, 10000)
 		Int nsize = _presetInt(path, _barPresetKey(bar, 2), size, 0, 150)
@@ -1521,7 +1682,8 @@ EndFunction
 ;
 ; A row's key comes back with its new value as text (a switch 0 or 1, a
 ; button 1, a choice its index) through editorSet. Labels and help are
-; translation keys; free text stands last in its row.
+; translation keys, and so may be a choice's options; free text stands last in
+; its row.
 ; ---------------------------------------------------------------------------
 
 String Function editorGeneral()
@@ -1561,6 +1723,9 @@ String Function editorMeters()
 	slw_widget_controller wc = widget_controller
 	Bool always = wc.metersAlwaysShow
 	String s = "v=1|h=$SLW_Meters"
+	; the options in the order of slw_widget_controller's STYLE_ numbers
+	s += "|c=meters.style,1," + wc.metersStyle + ",$SLW_Meters_Style,$SLW_Meters_Style_Info,$SLW_Meters_Style_Game;$SLW_Meters_Style_Slim;$SLW_Meters_Style_Segments;$SLW_Meters_Style_Tubes;$SLW_Meters_Style_Rings;$SLW_Meters_Style_Numbers;$SLW_Meters_Style_Labeled;$SLW_Meters_Style_Panel"
+	s += "|b=meters.upright," + (wc.canTurnMeters(wc.metersStyle) As Int) + "," + (wc.metersUpright As Int) + ",$SLW_Meters_Upright,$SLW_Meters_Upright_Info"
 	s += "|b=meters.always,1," + (always As Int) + ",$SLW_Meters_Always,$SLW_Meters_Always_Info"
 	s += "|i=meters.hold," + ((!always) As Int) + "," + wc.metersHoldSeconds + ",2,120,$SLW_Meters_Hold,$SLW_Meters_Hold_Info"
 	s += "|h=$SLW_SLOVE" + _editorMeter(0, isSloveReady(), "$SLW_Willpower_Bar_Info")
@@ -1625,7 +1790,7 @@ String Function editorNpc()
 	s += "|i=npc.labelsize,1," + wc.npcLabelSize + ",10,60,$SLW_NPC_Label_Size,"
 	s += "|rgb=npc.labelcolor,1," + wc.getNpcLabelColorPacked() + ",$SLW_NPC_Label_Color,$SLW_NPC_Label_Color_Info"
 	Int slot = 1
-	While slot <= 3
+	While slot <= 8
 		Actor a = getNpcSlot(slot)
 		Int on = (a != None) As Int
 		String name = "(empty)"
@@ -1719,6 +1884,12 @@ Function editorSet(String settingKey, String value)
 	ElseIf settingKey == "meters.always"
 		wc.metersAlwaysShow = n != 0
 		wc.requestTogglePass()
+	ElseIf settingKey == "meters.style"
+		wc.setMetersStyle(clampInt(n, 0, 7))
+		wc.requestTogglePass()
+	ElseIf settingKey == "meters.upright"
+		wc.setMetersUpright(n != 0)
+		wc.requestTogglePass()
 	ElseIf settingKey == "meters.hold"
 		wc.metersHoldSeconds = clampInt(n, 2, 120)
 	ElseIf settingKey == "npc.hotkey"
@@ -1745,7 +1916,7 @@ Function editorSet(String settingKey, String value)
 			EndIf
 		ElseIf parts.Length == 3 && parts[0] == "npc"
 			Int slot = parts[1] As Int
-			If slot >= 1 && slot <= 3
+			If slot >= 1 && slot <= 8
 				_editorSetNpc(slot, parts[2], value)
 			EndIf
 		EndIf

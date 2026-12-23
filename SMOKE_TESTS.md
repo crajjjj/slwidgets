@@ -265,6 +265,18 @@ Added in 2.3.0, never run in game when written. Player only. Values are read onc
 | 18.17 | P1 | Disable the mod on the General page right after closing the MCM with a layout change (stack being built) | No meter or icon left on screen | `_stopMeters`, `_metersGen` |
 | 18.18 | P1 | Quicksave right after a load while the stack builds (3 s after load), then load that save | Every row comes back | `_forgetMeters`, `_metersGen` |
 | 18.19 | P1 | Load a settings preset with a different stack position, stay in the MCM more than 30 s, then close it | The stack is shown at the new place for 30 s after closing | `_updateMeters` (preview outside menu mode) |
+| 18.20 | P0 | Meters page: pick each Meter Style in turn, closing the menu after each | The stack is redrawn in that style and shown for 30 s; nothing of the last style stays on screen | setMetersStyle, `_buildMeterRow`, `_destroyMeters` |
+| 18.21 | P0 | Slim, segmented and tubes: raise and drain arousal | Flash renderer: the fill slides. Prisma renderer: it jumps (its transitions have no animation). In both its fixed end stays put, empty at 0 and full at 100 | `_drawMeterValue` |
+| 18.22 | P0 | Rings: raise arousal past a 5% step, always shown and in fade mode | The arc grows without a blink, no old arc stays under it; it fades with its ring | `_loadMeterArc` |
+| 18.23 | P1 | Every style in both the Flash and the Prisma renderer, scale 20, 60 and 200 | Same place, size and colours; plate, fill and frame line up | `_loadMeterFill` (setSize, then setZoom only) |
+| 18.24 | P1 | Save with rings up, load; save a settings preset, change the style, load the preset | One stack after the load, in the saved style; the preset brings its style back | `_forgetMeters`, meters.style |
+| 18.25 | P1 | Update a 3.4.7 save | The stack looks as before (Standard bars) | metersStyle default |
+| 18.26 | P0 | Labeled bars: drain arousal by 20 or more, then raise it, in both renderers | On the drop a pale trail stays at the old value for half a second, then follows; none on the rise. The number ends where the bar ends with one, two and three digits | `_buildLabeledRow`, `_drawMeterValue` (`TRAIL_WAIT`) |
+| 18.27 | P0 | Panel bars: raise arousal through 25, 50, 75 and 90, then lower it again, in both renderers | The tip changes to yellow, orange and red and back, without a gap or a second fill under it. From 90 the frame flashes once per change, never while the row is faded out | `_swapPanelFill`, `_flashPanel` |
+| 18.28 | P1 | Panel bars in a scene: `slovetest willpower 60`, then 20, then 5 | Yellow, red, then red with a flash: willpower gets hotter as it falls | `_meterHeat` |
+| 18.29 | P0 | Meters page: Upright Bars on, then each bar style in turn, in both renderers; raise and drain arousal | The bars stand side by side and fill from the bottom, icons under them and not turned, names and numbers read upwards. Labeled bars keep the trail, panel bars the tip color and the flash | `_metersBuiltUpright`, `_meterPointX` / `_meterPointY` |
+| 18.30 | P1 | Upright on, pick tubes, rings, numbers, then a bar style again | The switch is greyed out for the three and they look as always; the bars come back upright | `canTurnMeters` |
+| 18.31 | P1 | Save and load with upright bars; save a settings preset, switch upright off, load the preset | One upright stack after the load; the preset turns it upright again. A preset without the key changes nothing | `meters.upright` |
 
 ## 19. Event-driven refresh
 

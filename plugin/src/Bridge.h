@@ -41,6 +41,9 @@ namespace Bridge
 	void SetBarPos(int a_bar, int a_x, int a_y);
 	void SetBarSize(int a_bar, int a_size);
 	void SetBarType(int a_bar, int a_type);
+	void SetBarAutoHide(int a_bar, bool a_on, int a_seconds);
+	void SetBarSkipHidden(int a_bar, bool a_on);
+	void SetBarHotkey(int a_bar, int a_hotkey, int a_mode);  // always both: the key and what it does
 	void SetIconSpacing(int a_percent);
 	void MoveIconInBar(int a_bar, int a_seat, int a_icon, int a_dir);
 	void MoveIconToBar(int a_bar, int a_seat, int a_icon, int a_target);

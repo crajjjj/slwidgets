@@ -37,25 +37,25 @@ Function initInterface()
 EndFunction
 
 ;override
-Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_releaseDefeatIcons(iBars)
 EndEvent
 
 ;override
-Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	If !config.isOn(config.module_defeat_enabled) || !isInterfaceActive()
 		_releaseDefeatIcons(iBars)
 	EndIf
 EndEvent
 
 ;override
-Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	if (config.isOn(config.module_defeat_enabled) && isInterfaceActive())
 		_reloadDefeatIcons(iBars)
 	endIf
 EndEvent
 
-Function _reloadDefeatIcons(iWant_Status_Bars iBars)
+Function _reloadDefeatIcons(slw_bars iBars)
 	if !isInterfaceActive()
 		return
 	endif
@@ -66,14 +66,14 @@ Function _reloadDefeatIcons(iWant_Status_Bars iBars)
 	endif
 EndFunction
 
-Function _releaseDefeatIcons(iWant_Status_Bars iBars)
+Function _releaseDefeatIcons(slw_bars iBars)
 	if !isInterfaceActive()
 		return
 	endif
 	iBars.releaseIcon(slwGetModName(), DEFEAT_RAPED_STATE)
 EndFunction
 
-Function _loadDefeatRapedIcon(iWant_Status_Bars iBars)
+Function _loadDefeatRapedIcon(slw_bars iBars)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]

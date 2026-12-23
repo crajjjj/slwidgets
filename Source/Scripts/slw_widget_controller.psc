@@ -1,7 +1,7 @@
 Scriptname slw_widget_controller Extends Quest
 import slw_util
 import slw_log
-iWant_Status_Bars property iBars auto hidden
+slw_bars property iBars auto hidden
 slw_config Property config Auto
 Actor Property PlayerRef Auto
 
@@ -18,15 +18,26 @@ Int Property npc2_labelOffsetX = 0 Auto Hidden
 Int Property npc2_labelOffsetY = 0 Auto Hidden
 Int Property npc3_labelOffsetX = 0 Auto Hidden
 Int Property npc3_labelOffsetY = 0 Auto Hidden
+; 4.0.0: slots 4-8, indexed by slot (the properties above stay for 1-3)
+Int[] _labelOffX
+Int[] _labelOffY
+
+Function _ensureLabelOffsets()
+	If !_labelOffX || _labelOffX.Length < 9
+		_labelOffX = Utility.CreateIntArray(9, 0)
+		_labelOffY = Utility.CreateIntArray(9, 0)
+	EndIf
+EndFunction
 
 ; Each NPC slot gets two iWant bars (20 positions — fits ~17-icon worst case).
 ; Player keeps bars 0..3 (40 positions). NPC1=4,5  NPC2=6,7  NPC3=8,9.
 Int NPC_BARS_PER_SLOT = 2
 
 ; Anchor for the NPC bar group. (npcGroupX, npcGroupY) is the position of
-; NPC1's primary bar — slot 1 sits at the bottom of the cluster and additional
+; NPC1's primary bar: slot 1 sits at the bottom of the cluster and additional
 ; slots stack upward. If only NPC1 is assigned, the cluster is just one bar at
-; the anchor — no visible empty space below it.
+; the anchor, no visible empty space below it. Slots that would leave the
+; stage at the top start another column (_placeNpcSlot).
 ; iWant uses a fixed 1280x720 Flash stage that Skyrim scales to any monitor
 ; resolution. Defaults match iWant's bottom-right anchor pattern.
 Int Property npcGroupX = 1100 Auto Hidden
@@ -66,8 +77,8 @@ Int NPC_DEFAULT_SHAPE = 0  ; line-left — icons grow leftward from the X anchor
 Bool[] _slot_present_prv
 
 Function _ensurePresentPrv()
-	If !_slot_present_prv
-		_slot_present_prv = Utility.CreateBoolArray(4, False)
+	If !_slot_present_prv || _slot_present_prv.Length < getSlotCount()
+		_slot_present_prv = Utility.CreateBoolArray(getSlotCount(), False)
 	EndIf
 EndFunction
 
@@ -90,6 +101,45 @@ EndFunction
 Function setNpcGroupPos(Int x, Int y)
 	npcGroupX = x
 	npcGroupY = y
+EndFunction
+
+; The highest place of a primary bar: its label sits 28 above it
+Int Property NPC_TOP_Y = 40 AutoReadOnly Hidden
+
+; How many slots stand above each other before the stage ends
+Int Function _npcRowsPerColumn()
+	Int slots = getNpcSlotCount()
+	If npcGroupY <= NPC_TOP_Y || npcVerticalSpacing < 1
+		Return 1
+	EndIf
+	Int rows = (npcGroupY - NPC_TOP_Y) / npcVerticalSpacing + 1
+	If rows > slots
+		rows = slots
+	EndIf
+	Return rows
+EndFunction
+
+; Puts a slot's two bars in their place in the cluster. With the default
+; anchor and spacing six slots fit above each other; the rest go into a
+; second column, to the left, the way the icons grow, or to the right when
+; the anchor is too close to the left edge for that.
+Function _placeNpcSlot(Int slot)
+	Int rows = _npcRowsPerColumn()
+	Int column = (slot - 1) / rows
+	Int x = npcGroupX
+	Int y = npcGroupY - ((slot - 1) % rows) * npcVerticalSpacing
+	If column > 0
+		Int columns = (getNpcSlotCount() + rows - 1) / rows
+		; a full bar and a gap
+		Int width = iBars.ICONS_PER_STATUS_BAR * NPC_DEFAULT_ICON_SIZE * iBars.getSpacing() / 100 + 20
+		If npcGroupX - columns * width < 0 && npcGroupX + (columns - 1) * width <= 1279
+			x += column * width
+		Else
+			x -= column * width
+		EndIf
+	EndIf
+	iBars.setBarLayout(_getBarForSlot(slot), x, y, NPC_DEFAULT_SHAPE, NPC_DEFAULT_ICON_SIZE)
+	iBars.setBarLayout(_getSecondaryBarForSlot(slot), x, y + NPC_BAR_VSPACING, NPC_DEFAULT_SHAPE, NPC_DEFAULT_ICON_SIZE)
 EndFunction
 
 Function setNpcVerticalSpacing(Int v)
@@ -146,20 +196,13 @@ EndFunction
 ; event stays the normal way in, since it also re-probes the API and restores
 ; the labels and icons. True when the bars are ready, however they came.
 Bool Function adoptBarsIfReady()
-	If isLoaded()
-		Return True
+	; 4.0.0: the bars are SL Widgets' own (slw_bars on the modules quest) and
+	; call onBarsReady themselves; this covers a first-run poll that comes
+	; before that call
+	If !iBars
+		iBars = config.getBars()
 	EndIf
-	iWant_Status_Bars bars = Game.GetFormFromFile(0x000800, "iWant Status Bars.esp") As iWant_Status_Bars
-	If !bars || !bars.isReady()
-		Return False
-	EndIf
-	iBars = bars
-	_iBarsApiProbed = False
-	_iBarsApiOk = False
-	; the first run waits from here as it would from an event
-	_barsReadyAt = Utility.GetCurrentRealTime()
-	WriteLog("WidgetController: iBars adopted by form, the ready event did not deliver them")
-	Return True
+	Return isLoaded()
 EndFunction
 
 ; Real seconds since iWant last said its bars are ready (the event, or the
@@ -190,13 +233,8 @@ Bool Function hasBarsAPI()
 		; Nothing to probe: never report a capability from a stale save value.
 		Return False
 	EndIf
-	If !_iBarsApiProbed
-		; On 2.09 and older the call fails into a single Papyrus log error
-		; and returns 0, which is the detection mechanism.
-		_iBarsApiOk = iBars.GetAPIVersion() >= 4
-		_iBarsApiProbed = True
-	EndIf
-	Return _iBarsApiOk
+	; SL Widgets' own bars always have what the NPC layer needs
+	Return True
 EndFunction
 
 ; Assumed lifecycle: menu OnInit() -> OniWantStatusBarsReady......mcm enable -> setup() (Modules initialisation) -> UpdateIcons() -> ||controller_initialised|| -> UpdateIconStateStatus(in a loop)
@@ -205,8 +243,9 @@ Event OnInit()
 	If !PlayerRef
 		PlayerRef = Game.GetPlayer()
 	EndIf
-	RegisterForModEvent(STATUS_BARS_EVENT_NAME, "OniWantStatusBarsReady")
 	controller_initialised = true
+	; a new install has nothing in iWant Status Bars to carry over
+	_iwantMigrated = True
 	config.loadPreset(config.activePreset)
 EndEvent
 
@@ -243,29 +282,127 @@ Function _reloadIconsOnce()
 	reloadWidgets()
 EndFunction
 
-;init ibars
+; iWant Status Bars' ready event, the way in until 4.0.0. Kept as a handler a
+; save may still have registered; it does nothing.
 Event OniWantStatusBarsReady(String eventName, String strArg, Float numArg, Form sender)
-	If eventName == STATUS_BARS_EVENT_NAME
-		; stamped first, before any call out: another iWant _reset() may still
-		; be running, and its own event comes later (slw_config.OnUpdate)
-		_barsReadyAt = Utility.GetCurrentRealTime()
-		iBars = sender As iWant_Status_Bars
-		; The bars instance (or the installed bars script) may have changed —
-		; e.g. the user changed Status Bars version mid-save. Re-probe.
-		_iBarsApiProbed = False
-		_iBarsApiOk = False
-		_forgetMeters()
-		if iBars
-			WriteLog("WidgetController: iBars ready")
-			config.loadPreset(config.activePreset)
-			_restoreNpcLabelsAndIcons()
-			_reloadIconsOnce()
-			config.autoEnableWhenSettled()
-		else
-			WriteLog("WidgetController: iBars cast failed from sender", 2)
-		endif
-	EndIf
 EndEvent
+
+; slw_bars calls this at the start of every session (a game load, a reset of
+; iWant Widgets): the widget stage is empty and so is the bar engine, so
+; every icon, label and meter is made again. iWant Widgets can announce
+; itself twice in a row on a load; each call waits a moment and only the
+; newest one asks for the build. The build itself is the update pass's
+; (_buildSession): done here it would reset the modules under a running pass.
+Int _barsReadySeq = 0
+; Owed by onBarsReady, served first thing in _updatePass. Not one of the
+; requests startUpdates drops: the session can start before it on a load.
+Bool _sessionOwed = False
+; False only in a save from before 4.0.0 (OnInit sets it on a new install)
+Bool _iwantMigrated = False
+
+Function onBarsReady()
+	_barsReadySeq += 1
+	Int seq = _barsReadySeq
+	_barsReadyAt = Utility.GetCurrentRealTime()
+	iBars = config.getBars()
+	; The meter and label widgets of the last session are gone. Forgotten now
+	; and not at the build, so one made in between is kept, not orphaned.
+	_forgetMeters()
+	Int slot = 1
+	Int total = getSlotCount()
+	While slot < total
+		config.setNpcLabelId(slot, -1)
+		slot += 1
+	EndWhile
+	Utility.Wait(1.0)
+	If seq != _barsReadySeq || !iBars || !iBars.isReady()
+		Return
+	EndIf
+	WriteLog("WidgetController: bars ready")
+	_iconsVersion = ICONS_VERSION
+	_sessionOwed = True
+	If config.slw_stopped
+		; no pass runs, and none can collide
+		_buildSession()
+	Else
+		_refreshSoon(0.1)
+	EndIf
+	config.autoEnableWhenSettled()
+EndFunction
+
+; Fills a new session of the bars. In the update pass, or with the mod off.
+Function _buildSession()
+	; first: a session that starts during the build owes one of its own
+	_sessionOwed = False
+	config.loadPreset(config.activePreset)
+	_pushNpcBarLayout()
+	If config.slw_stopped
+		Return
+	EndIf
+	; a full reload covers these
+	_recheckOwed = False
+	_reloadOwed = False
+	_togglePassOwed = False
+	; The modules' "icon is loaded" flags and last stages are in the save,
+	; and the engine is empty: start them over, as Reset modules does, so
+	; the reload registers everything.
+	config.moduleReset()
+	config.moduleSetup()
+	reloadWidgets()
+EndFunction
+
+; A save from before 4.0.0 had its icons and bar layout in iWant Status Bars.
+; While that mod is still installed, the player bars' layout is copied over
+; and this mod's icons are taken out of it, once; without it there is nothing
+; to copy and the bars start at their defaults (a settings preset carries the
+; layout too). iWant restores its icons for a while after a load, so a pass
+; that finds it busy tries again on the next one. It can also run two resets
+; side by side and call itself ready when the first is done (see
+; slw_config.AUTO_ENABLE_SETTLE_S); an icon released under the second would
+; get a new widget that nothing removes. So it has to have been ready for
+; IWANT_SETTLE_S. Only _updatePass calls this, one pass at a time.
+Float Property IWANT_SETTLE_S = 5.0 AutoReadOnly Hidden
+; real time of the pass that first found iWant ready, 0 = not yet this session
+Float _iwantReadySince = 0.0
+
+Function _migrateFromIWant()
+	If _iwantMigrated
+		Return
+	EndIf
+	If !Game.IsPluginInstalled("iWant Status Bars.esp")
+		_iwantMigrated = True
+		Return
+	EndIf
+	If !slw_interface_iwantbars.isReady()
+		_iwantReadySince = 0.0
+		Return
+	EndIf
+	Float now = Utility.GetCurrentRealTime()
+	If _iwantReadySince <= 0.0
+		_iwantReadySince = now
+	EndIf
+	Float left = _iwantReadySince + IWANT_SETTLE_S - now
+	If left > 0.0
+		_refreshSoon(left)
+		Return
+	EndIf
+	If slw_interface_iwantbars.migrate(iBars)
+		_iwantMigrated = True
+		WriteLog("WidgetController: layout and icons moved over from iWant Status Bars")
+		; an auto-hide bar starts its count when its icons are loaded, and
+		; these were loaded before the option came over
+		Int bar = 0
+		While bar < 4
+			If iBars._getBarShowOnChange(bar)
+				_reloadOwed = True
+			EndIf
+			bar += 1
+		EndWhile
+		If _reloadOwed
+			_refreshSoon(REFRESH_SOON)
+		EndIf
+	EndIf
+EndFunction
 
 ;on game reload
 ;on enable mod button click
@@ -275,12 +412,13 @@ Function startUpdates()
 	;just in case
 	UnregisterForUpdate()
 	UnregisterForModEvent(STATUS_BARS_EVENT_NAME)
-	RegisterForModEvent(STATUS_BARS_EVENT_NAME, "OniWantStatusBarsReady")
-	; Runs on every game load. Mod event registrations do not survive one, and
-	; the pass bookkeeping is real time from the last session, which restarts
-	; near 0 with the game: a stamp left from there would hold a refresh off
-	; for as long as that session ran. A pass the save carried over (Papyrus
-	; resumes saved stacks) sees _passGen move and leaves the loop alone.
+	; Runs on every game load. The pass bookkeeping is real time from the last
+	; session, which restarts near 0 with the game: a stamp left from there
+	; would hold a refresh off for as long as that session ran. (Mod event
+	; registrations do survive a load, SKSE keeps them in its co-save; they are
+	; made again for the ones a newer build added.) A pass the save carried
+	; over (Papyrus resumes saved stacks) sees _passGen move and leaves the
+	; loop alone.
 	_registerRefreshEvents()
 	; requests from the SKSE menu are per session: one the save carried over is stale
 	_presetOwed = ""
@@ -288,6 +426,11 @@ Function startUpdates()
 	_reloadOwed = False
 	_recheckOwed = False
 	_labelsOwed = False
+	_iwantReadySince = 0.0
+	If !iBars || !iBars.isReady()
+		; no session in this load yet, so a build still owed is the last one's
+		_sessionOwed = False
+	EndIf
 	_passGen += 1
 	_passRunning = False
 	_lastPassEnd = 0.0
@@ -355,9 +498,8 @@ Function _registerRefreshEvents()
 	RegisterForModEvent("slaModArousalEffect", "OnSlaModArousalEffect")
 	RegisterForModEvent("slaOrgasm", "OnSlaOrgasm")
 	RegisterForModEvent("SexLabOrgasm", "OnSexLabOrgasm")
-	; iWant's own, on every stage change of an icon in a bar: a draw a
-	; moment later, see OniWantIconStatusChange
-	RegisterForModEvent("iWantStatusBarsIconStatusChange", "OniWantIconStatusChange")
+	; a registration a save from before 4.0.0 carries
+	UnregisterForModEvent("iWantStatusBarsIconStatusChange")
 EndFunction
 
 Function _unregisterRefreshEvents()
@@ -430,15 +572,9 @@ EndEvent
 Float Property REDRAW_AFTER_CHANGE = 0.3 AutoReadOnly Hidden
 Int _redrawSeq = 0
 
+; 4.0.0: nothing to do. The engine seats a stage before it fades it in, so
+; the late draw is not needed, and iWant Status Bars' icons are not ours.
 Event OniWantIconStatusChange(String eventName, String strArg, Float numArg, Form sender)
-	_redrawSeq += 1
-	Int seq = _redrawSeq
-	Int gen = _passGen
-	Utility.Wait(REDRAW_AFTER_CHANGE)
-	If seq != _redrawSeq || gen != _passGen || config.slw_stopped || !iBars || !iBars.isReady()
-		Return
-	EndIf
-	iBars._drawAllBars()
 EndEvent
 
 ; The player or an actor in an NPC slot: anyone else's change shows nowhere.
@@ -520,6 +656,11 @@ Event OnUpdate()
 EndEvent
 
 Function _updatePass()
+	; A new session of the bars, before anything that works on icons. Stays
+	; owed while the bars are down.
+	If _sessionOwed && iBars && iBars.isReady()
+		_buildSession()
+	EndIf
 	; Presets asked for on the SKSE menu, before the iWant check: a load stores
 	; its values with iWant down too, as the MCM's does. A load that worked
 	; reloaded every icon, which covers a toggle pass owed before it.
@@ -571,9 +712,7 @@ Function _updatePass()
 		_togglePassOwed = False
 		toggleUpdateWidgets()
 	EndIf
-	; after the releases and the toggle pass above, which close bars up, and
-	; before the modules set any stage, so none comes up at an old place
-	_placeAfterLayoutChanges()
+	_migrateFromIWant()
 	; Slot 0 - player, always updates
 	config.moduleWidgetStateUpdate(iBars, PlayerRef, 0)
 	_updateMeters()
@@ -599,7 +738,6 @@ Function _updatePass()
 			Bool wasPrv = _slot_present_prv[slot]
 			If isNow
 				config.moduleWidgetStateUpdate(iBars, t, slot)
-				_reconcileNpcBars(slot)
 			EndIf
 			; Absent NPCs: icons stay frozen at their last-known state. The
 			; "(away)" label suffix added by _ensureNpcLabel signals that the
@@ -619,12 +757,6 @@ Function _updatePass()
 		EndIf
 		slot += 1
 	EndWhile
-	; Always redraw when any slot is active — picks up bar position/shape/size
-	; changes from iWant's own MCM (which mutates the bar array but doesn't
-	; redraw on a schedule we control) within one tick.
-	If anyActive
-		iBars._drawAllBars()
-	EndIf
 EndFunction
 
 ; True when the actor exists, is loaded into 3D, alive, and not deleted —
@@ -768,6 +900,9 @@ Int Function getNpcLabelOffsetX(Int slot)
 		Return npc2_labelOffsetX
 	ElseIf slot == 3
 		Return npc3_labelOffsetX
+	ElseIf slot >= 4 && slot <= 8
+		_ensureLabelOffsets()
+		Return _labelOffX[slot]
 	EndIf
 	Return 0
 EndFunction
@@ -779,6 +914,9 @@ Int Function getNpcLabelOffsetY(Int slot)
 		Return npc2_labelOffsetY
 	ElseIf slot == 3
 		Return npc3_labelOffsetY
+	ElseIf slot >= 4 && slot <= 8
+		_ensureLabelOffsets()
+		Return _labelOffY[slot]
 	EndIf
 	Return 0
 EndFunction
@@ -793,6 +931,10 @@ Function setNpcLabelOffset(Int slot, Int x, Int y)
 	ElseIf slot == 3
 		npc3_labelOffsetX = x
 		npc3_labelOffsetY = y
+	ElseIf slot >= 4 && slot <= 8
+		_ensureLabelOffsets()
+		_labelOffX[slot] = x
+		_labelOffY[slot] = y
 	EndIf
 	; setPos has been seen to leave a ghost widget at the old position when
 	; called on a stale ID (same issue _layoutNpcBars works around). Destroy
@@ -1048,6 +1190,20 @@ Function _reconcileNpcBars(Int slot)
 	EndWhile
 EndFunction
 
+; The NPC bars' places from the group anchor, without touching the labels:
+; the start of a session, before any icon or label exists.
+Function _pushNpcBarLayout()
+	If !iBars || !iBars.isReady()
+		Return
+	EndIf
+	Int slot = 1
+	Int total = getSlotCount()
+	While slot < total
+		_placeNpcSlot(slot)
+		slot += 1
+	EndWhile
+EndFunction
+
 ; Lay out NPC bars relative to the current group anchor. Preserves the user's
 ; per-slot label fine-tune offsets. Called when the user nudges the group
 ; X/Y sliders so dragging doesn't wipe their label customizations.
@@ -1055,24 +1211,10 @@ Function _layoutNpcBars()
 	If !iBars || !iBars.isReady()
 		Return
 	EndIf
-	; Per-NPC vertical stride — user-tunable from MCM for cluster compactness.
-	Int stride = npcVerticalSpacing
 	Int slot = 1
-	While slot <= 3
-		Int primary = _getBarForSlot(slot)
-		Int secondary = _getSecondaryBarForSlot(slot)
-		; Slot 1 anchors at groupY (bottom of cluster), higher slots stack upward.
-		; Empty slots produce no visible bars, so if only NPC1 is assigned the
-		; cluster is just one bar at the anchor with nothing wasted above it.
-		Int baseY = npcGroupY - (slot - 1) * stride
-		iBars._setBarX(primary, npcGroupX)
-		iBars._setBarY(primary, baseY)
-		iBars._setBarType(primary, NPC_DEFAULT_SHAPE)
-		iBars._setBarIconSize(primary, NPC_DEFAULT_ICON_SIZE)
-		iBars._setBarX(secondary, npcGroupX)
-		iBars._setBarY(secondary, baseY + NPC_BAR_VSPACING)
-		iBars._setBarType(secondary, NPC_DEFAULT_SHAPE)
-		iBars._setBarIconSize(secondary, NPC_DEFAULT_ICON_SIZE)
+	Int total = getSlotCount()
+	While slot < total
+		_placeNpcSlot(slot)
 		; Destroy + recreate the label after a bar move. setPos has been seen
 		; to leave a ghost widget at the old position when called on a stale
 		; ID — recreating guarantees exactly one label at the new bar anchor.
@@ -1102,7 +1244,8 @@ Function applyDefaultNpcBarLayout()
 	npcVerticalSpacing = 105
 	_layoutNpcBars()
 	Int slot = 1
-	While slot <= 3
+	Int total = getSlotCount()
+	While slot < total
 		setNpcLabelOffset(slot, 0, 0)
 		slot += 1
 	EndWhile
@@ -1209,7 +1352,8 @@ endFunction
 ; Meter stack: SLO VE willpower, SLA arousal, Fill Her Up pools, Apropos2
 ; wear and tear
 ; ---------------------------------------------------------------------------
-; Player only. One iWant Widgets meter per value with an icon to its left: the
+; Player only. One meter per value (metersStyle says how it is drawn; what
+; follows describes style 0, iWant Widgets' own meter) with an icon to its left: the
 ; brain for willpower, otherwise that value's Status Bars icon at the stage the
 ; icon in the bar shows (so a custom icon pack reaches the stack too). Raw
 ; Flash widgets like the NPC name labels, not Status Bars icons: the ids die
@@ -1235,6 +1379,69 @@ Int Property metersScale = 60 Auto Hidden
 Bool Property metersAlwaysShow = False Auto Hidden
 Int Property metersHoldSeconds = 10 Auto Hidden
 
+; How the meters are drawn (4.0.0), one style for the whole stack:
+;   0  iWant Widgets' own meter, the bar with the caps
+;   1  slim bars        plate + fill
+;   2  segmented bars   plate + fill + over (dividers, frame, shine)
+;   3  upright tubes    plate + fill + over, side by side, a glyph under each
+;   4  rings            plate + arc, a glyph in the middle
+;   5  numbers          the icon and the percent as text
+;   6  labeled bars     plate (track and name) + trail + fill, the number as text
+;   7  panel bars       plate (box, name, framed track) + glow + fill, the number
+;                       as text; the fill's tip gets hotter with the value
+; Every layer but the text is a library widget (misc/meters, drawn by
+; build_meters.py), so both iWant renderers draw them the same.
+Int Property metersStyle = 0 Auto Hidden
+; The bar styles (canTurnMeters) can stand: each row turned a quarter to the
+; left, side by side, filling from the bottom, the icon under it and upright.
+Bool Property metersUpright = False Auto Hidden
+Int Property STYLE_IWANT = 0 AutoReadOnly Hidden
+Int Property STYLE_SLIM = 1 AutoReadOnly Hidden
+Int Property STYLE_SEGMENTS = 2 AutoReadOnly Hidden
+Int Property STYLE_TUBES = 3 AutoReadOnly Hidden
+Int Property STYLE_RINGS = 4 AutoReadOnly Hidden
+Int Property STYLE_NUMBERS = 5 AutoReadOnly Hidden
+Int Property STYLE_LABELED = 6 AutoReadOnly Hidden
+Int Property STYLE_PANEL = 7 AutoReadOnly Hidden
+; Sizes at 100%, the numbers build_meters.py draws for. AutoReadOnly, not
+; variables: a variable added to a script comes up 0 in a save that knows it.
+; A fill texture is 200 long, so 1% of zoom is two stage pixels and the center
+; it is placed by moves in whole ones: the end it grows from never shakes.
+Int Property BAR_LEN = 320 AutoReadOnly Hidden
+Int Property BAR_INSET = 7 AutoReadOnly Hidden
+Int Property SLIM_H = 16 AutoReadOnly Hidden
+Int Property SLIM_FILL_H = 8 AutoReadOnly Hidden
+Int Property SEGMENTS_H = 28 AutoReadOnly Hidden
+Int Property SEGMENTS_FILL_H = 16 AutoReadOnly Hidden
+Int Property TUBE_LEN = 160 AutoReadOnly Hidden
+Int Property TUBE_W = 28 AutoReadOnly Hidden
+Int Property TUBE_FILL_W = 16 AutoReadOnly Hidden
+Int Property RING_SIZE = 84 AutoReadOnly Hidden
+Int Property RING_STEPS = 20 AutoReadOnly Hidden
+; the labeled bar: the row with name and number, the bar under it
+Int Property LABEL_H = 20 AutoReadOnly Hidden
+Int Property LABEL_BAR_H = 16 AutoReadOnly Hidden
+Int Property LABEL_FILL_H = 12 AutoReadOnly Hidden
+Int Property LABEL_INSET = 2 AutoReadOnly Hidden
+Int Property LABEL_TEXT = 17 AutoReadOnly Hidden
+; the panel bar: a box, the name's line above its middle, the bar below it
+Int Property PANEL_LEN = 280 AutoReadOnly Hidden
+Int Property PANEL_INSET = 32 AutoReadOnly Hidden
+Int Property PANEL_H = 58 AutoReadOnly Hidden
+Int Property PANEL_FILL_H = 16 AutoReadOnly Hidden
+Int Property PANEL_BAR_DOWN = 12 AutoReadOnly Hidden
+Int Property PANEL_TEXT_UP = 13 AutoReadOnly Hidden
+Int Property PANEL_GLOW_H = 48 AutoReadOnly Hidden
+Int Property PANEL_TEXT = 22 AutoReadOnly Hidden
+; its frame lights up on a change from here on (_meterHeat)
+Int Property PANEL_GLOW_FROM = 90 AutoReadOnly Hidden
+Int Property FILL_FRAMES = 8 AutoReadOnly Hidden
+; the trail of a labeled bar: how long it stays where the value was, then how
+; long it takes to follow. The Prisma renderer jumps to the end of every
+; transition but keeps its delay, so the wait is what shows the trail there.
+Int Property TRAIL_WAIT = 15 AutoReadOnly Hidden
+Int Property TRAIL_FRAMES = 12 AutoReadOnly Hidden
+
 Int METER_W = 334
 ; icon edge at 100%: a little taller than the 30 px meter
 Int METER_ICON = 48
@@ -1244,7 +1451,24 @@ Int METER_ROW_PITCH = 56
 ; the fade Status Bars uses for its icons, 15 frames at 30 fps
 Int METER_FADE_FRAMES = 15
 
+; the iWant meter, the plate of a drawn style or the number
 Int[] _meterBarId
+; the fill of a bar or tube, the arc of a ring
+Int[] _meterFillId
+; what lies over the fill; for a ring the arc being replaced and for a panel bar
+; the fill being replaced, for a labeled bar the trail under the fill
+Int[] _meterOverId
+; the number of a labeled or panel bar
+Int[] _meterTextId
+; the light on a panel bar's frame. It is out except for a moment in
+; _flashPanel, so it does not fade with its row.
+Int[] _meterGlowId
+; the end a fill grows from: left edge (bars) or bottom (tubes, upright bars)
+Int[] _meterFillFrom
+; the style the stack on screen was built in; metersStyle is the one wanted
+Int _metersBuiltStyle = 0
+; the rows on screen are turned (metersUpright, in a style that can)
+Bool _metersBuiltUpright = False
 Int[] _meterIconId
 ; stage of the icon on screen, -1 = no icon widget
 Int[] _meterIconStage
@@ -1293,6 +1517,21 @@ Function _ensureMeterArrays()
 	If !_meterBarId
 		_meterBarId = Utility.CreateIntArray(9, -1)
 	EndIf
+	If !_meterFillId
+		_meterFillId = Utility.CreateIntArray(9, -1)
+	EndIf
+	If !_meterOverId
+		_meterOverId = Utility.CreateIntArray(9, -1)
+	EndIf
+	If !_meterTextId
+		_meterTextId = Utility.CreateIntArray(9, -1)
+	EndIf
+	If !_meterGlowId
+		_meterGlowId = Utility.CreateIntArray(9, -1)
+	EndIf
+	If !_meterFillFrom
+		_meterFillFrom = Utility.CreateIntArray(9, 0)
+	EndIf
 	If !_meterIconId
 		_meterIconId = Utility.CreateIntArray(9, -1)
 	EndIf
@@ -1328,6 +1567,10 @@ Function _forgetMeters()
 	Int i = 0
 	While i < 9
 		_meterBarId[i] = -1
+		_meterFillId[i] = -1
+		_meterOverId[i] = -1
+		_meterTextId[i] = -1
+		_meterGlowId[i] = -1
 		_meterIconId[i] = -1
 		_meterIconStage[i] = -1
 		_meterDrawn[i] = -1
@@ -1362,11 +1605,27 @@ Function _destroyMeters()
 			If _meterBarId[i] >= 0
 				iBars.iWidgets.destroy(_meterBarId[i])
 			EndIf
+			If _meterFillId[i] >= 0
+				iBars.iWidgets.destroy(_meterFillId[i])
+			EndIf
+			If _meterOverId[i] >= 0
+				iBars.iWidgets.destroy(_meterOverId[i])
+			EndIf
+			If _meterTextId[i] >= 0
+				iBars.iWidgets.destroy(_meterTextId[i])
+			EndIf
+			If _meterGlowId[i] >= 0
+				iBars.iWidgets.destroy(_meterGlowId[i])
+			EndIf
 			If _meterIconId[i] >= 0
 				iBars.iWidgets.destroy(_meterIconId[i])
 			EndIf
 		EndIf
 		_meterBarId[i] = -1
+		_meterFillId[i] = -1
+		_meterOverId[i] = -1
+		_meterTextId[i] = -1
+		_meterGlowId[i] = -1
 		_meterIconId[i] = -1
 		_meterIconStage[i] = -1
 		_meterDrawn[i] = -1
@@ -1390,6 +1649,21 @@ Function setMetersLayout(Int x, Int y, Int scale)
 	metersY = y
 	metersScale = scale
 	requestMetersRebuild()
+EndFunction
+
+Function setMetersStyle(Int style)
+	metersStyle = style
+	requestMetersRebuild()
+EndFunction
+
+Function setMetersUpright(Bool on)
+	metersUpright = on
+	requestMetersRebuild()
+EndFunction
+
+; Tubes stand already, and rings and numbers have no length to turn
+Bool Function canTurnMeters(Int style)
+	Return style != STYLE_TUBES && style != STYLE_RINGS && style != STYLE_NUMBERS
 EndFunction
 
 Function _updateMeters()
@@ -1511,11 +1785,10 @@ Int[] Function _readMeters(Bool[] wanted)
 	Return v
 EndFunction
 
-; One row per wanted meter, created faded out; _drawMeters brings them up.
-; The icons come later, once the value and so the stage is known. False when
-; _metersGen moved under it.
+; One row per wanted meter (a column, when they stand), created faded out;
+; _drawMeters brings them up. The icons come later, once the value and so the
+; stage is known. False when _metersGen moved under it.
 Bool Function _buildMeters(Bool[] wanted, Int gen)
-	iWant_Widgets w = iBars.iWidgets
 	Int rows = 0
 	Int i = 0
 	While i < 9
@@ -1524,30 +1797,537 @@ Bool Function _buildMeters(Bool[] wanted, Int gen)
 		EndIf
 		i += 1
 	EndWhile
-	Int pitch = METER_ROW_PITCH * metersScale / 100
-	Int iconSize = METER_ICON * metersScale / 100
-	Int meterWidth = METER_W * metersScale / 100
-	Int iconX = metersX - meterWidth / 2 - iconSize / 2 - METER_ICON_GAP
-	Int y = metersY - (rows - 1) * pitch / 2
+	Int style = metersStyle
+	If style < STYLE_IWANT || style > STYLE_PANEL
+		style = STYLE_IWANT
+	EndIf
+	_metersBuiltStyle = style
+	_metersBuiltUpright = metersUpright && canTurnMeters(style)
+	Bool sideBySide = _metersBuiltUpright || style == STYLE_TUBES
+	Int pitch = _meterPitch(style) * metersScale / 100
+	Int x = metersX
+	Int y = metersY
+	If sideBySide
+		x -= (rows - 1) * pitch / 2
+	Else
+		y -= (rows - 1) * pitch / 2
+	EndIf
 	i = 0
 	While i < 9
 		If wanted[i]
-			Int id = w.loadMeter(metersX, y, False)
-			If gen != _metersGen
-				w.destroy(id)
+			If !_buildMeterRow(i, style, x, y, gen)
 				Return False
 			EndIf
-			_meterBarId[i] = id
-			_meterIconX[i] = iconX
-			_meterIconY[i] = y
-			w.setZoom(id, metersScale, metersScale)
-			_colorMeter(i, id)
-			w.setTransparency(id, 0)
-			w.setVisible(id, 1)
-			y += pitch
+			If sideBySide
+				x += pitch
+			Else
+				y += pitch
+			EndIf
 		EndIf
 		i += 1
 	EndWhile
+	; the calls after a row's last widget let other threads in too: a stack
+	; dropped there must not be counted as built
+	Return gen == _metersGen
+EndFunction
+
+; Row to row at 100%: the icon, the ring or the tube's glyph plus a gap
+Int Function _meterPitch(Int style)
+	If style == STYLE_SLIM
+		Return 52
+	ElseIf style == STYLE_TUBES
+		Return 46
+	ElseIf style == STYLE_RINGS
+		Return 92
+	ElseIf style == STYLE_NUMBERS
+		Return 54
+	ElseIf style == STYLE_LABELED
+		Return 48
+	ElseIf style == STYLE_PANEL
+		Return 64
+	EndIf
+	Return METER_ROW_PITCH
+EndFunction
+
+; Icon edge at the stack's scale
+Int Function _meterIconEdge(Int style)
+	If style == STYLE_TUBES || style == STYLE_LABELED
+		Return 40 * metersScale / 100
+	ElseIf style == STYLE_RINGS
+		Return 46 * metersScale / 100
+	EndIf
+	Return METER_ICON * metersScale / 100
+EndFunction
+
+; Length of a full fill in percent of its texture, half its stage pixels
+Int Function _meterFillSteps(Int style)
+	If style == STYLE_TUBES
+		Return TUBE_LEN * metersScale / 200
+	ElseIf style == STYLE_PANEL
+		Return PANEL_LEN * metersScale / 200
+	EndIf
+	Return BAR_LEN * metersScale / 200
+EndFunction
+
+; Place a bar's row around the bar's middle (x, y): the icon off the empty end,
+; and that end, which its fill grows from. reach = the bar's middle to its
+; outer edge.
+Function _placeMeterBar(Int meter, Int style, Int x, Int y, Int reach)
+	Int away = reach + METER_ICON_GAP + _meterIconEdge(style) / 2
+	If _metersBuiltUpright
+		_meterIconX[meter] = x
+		_meterIconY[meter] = y + away
+		_meterFillFrom[meter] = y + _meterFillSteps(style)
+	Else
+		_meterIconX[meter] = x - away
+		_meterIconY[meter] = y
+		_meterFillFrom[meter] = x - _meterFillSteps(style)
+	EndIf
+EndFunction
+
+; A point of a placed bar's row on the stage: along the bar from the end its
+; fill grows from, and down from the row's middle line. An upright row is the
+; lying one turned to the left: along goes up, down goes to the right.
+Int Function _meterPointX(Int meter, Int along, Int down)
+	If _metersBuiltUpright
+		Return _meterIconX[meter] + down
+	EndIf
+	Return _meterFillFrom[meter] + along
+EndFunction
+
+Int Function _meterPointY(Int meter, Int along, Int down)
+	If _metersBuiltUpright
+		Return _meterFillFrom[meter] - along
+	EndIf
+	Return _meterIconY[meter] + down
+EndFunction
+
+; The widgets of one row, centered on (x, y). False when _metersGen moved
+; under it.
+Bool Function _buildMeterRow(Int meter, Int style, Int x, Int y, Int gen)
+	iWant_Widgets w = iBars.iWidgets
+	Int scale = metersScale
+	Int iconSize = _meterIconEdge(style)
+	Int inset = BAR_INSET * scale / 100
+	Int steps = _meterFillSteps(style)
+	If _metersBuiltUpright
+		; the bar and the icon under it are centered together
+		y -= (iconSize + METER_ICON_GAP) / 2
+	EndIf
+	If style == STYLE_SLIM || style == STYLE_SEGMENTS
+		Int width = 2 * (steps + inset)
+		_placeMeterBar(meter, style, x, y, steps + inset)
+		If style == STYLE_SLIM
+			If !_loadMeterLayer(_meterBarId, meter, "slim_plate", x, y, SLIM_H * scale / 100, width, gen)
+				Return False
+			EndIf
+			Return _loadMeterFill(meter, "slim_fill", _meterPointX(meter, 0, 0), _meterPointY(meter, 0, 0), SLIM_FILL_H, 200, gen)
+		EndIf
+		Int height = SEGMENTS_H * scale / 100
+		If !_loadMeterLayer(_meterBarId, meter, "seg_plate", x, y, height, width, gen)
+			Return False
+		EndIf
+		If !_loadMeterFill(meter, "seg_fill", _meterPointX(meter, 0, 0), _meterPointY(meter, 0, 0), SEGMENTS_FILL_H, 200, gen)
+			Return False
+		EndIf
+		Return _loadMeterLayer(_meterOverId, meter, "seg_over", x, y, height, width, gen)
+	ElseIf style == STYLE_TUBES
+		; the tube and the glyph under it are centered together
+		Int mid = y - (iconSize + METER_ICON_GAP) / 2
+		Int bottom = mid + steps
+		Int tubeHeight = 2 * (steps + inset)
+		_meterIconX[meter] = x
+		_meterIconY[meter] = bottom + inset + METER_ICON_GAP + iconSize / 2
+		_meterFillFrom[meter] = bottom
+		If !_loadMeterLayer(_meterBarId, meter, "tube_plate", x, mid, tubeHeight, TUBE_W * scale / 100, gen)
+			Return False
+		EndIf
+		If !_loadMeterFill(meter, "tube_fill", x, bottom, 200, TUBE_FILL_W, gen)
+			Return False
+		EndIf
+		Return _loadMeterLayer(_meterOverId, meter, "tube_over", x, mid, tubeHeight, TUBE_W * scale / 100, gen)
+	ElseIf style == STYLE_RINGS
+		; the arc is art per step, so it comes with the value (_loadMeterArc)
+		_meterIconX[meter] = x
+		_meterIconY[meter] = y
+		Return _loadMeterLayer(_meterBarId, meter, "ring_plate", x, y, RING_SIZE * scale / 100, RING_SIZE * scale / 100, gen)
+	ElseIf style == STYLE_LABELED
+		Return _buildLabeledRow(meter, x, y, gen)
+	ElseIf style == STYLE_PANEL
+		Return _buildPanelRow(meter, x, y, gen)
+	EndIf
+	Int id
+	If style == STYLE_NUMBERS
+		_meterIconX[meter] = x - 43 * scale / 100
+		_meterIconY[meter] = y
+		id = w.loadText("0%", "$EverywhereBoldFont", 36 * scale / 100, x + 30 * scale / 100, y, False)
+	Else
+		_placeMeterBar(meter, style, x, y, METER_W * scale / 100 / 2)
+		id = w.loadMeter(x, y, False)
+	EndIf
+	If gen != _metersGen
+		w.destroy(id)
+		Return False
+	EndIf
+	_meterBarId[meter] = id
+	If style == STYLE_NUMBERS
+		_tintMeterFill(meter, id)
+	Else
+		w.setZoom(id, scale, scale)
+		If _metersBuiltUpright
+			w.setRotation(id, -90)
+		EndIf
+		_colorMeter(meter, id)
+	EndIf
+	w.setTransparency(id, 0)
+	w.setVisible(id, 1)
+	Return True
+EndFunction
+
+; A labeled bar: name and number in one line, the bar under it. The plate has as
+; much clear room below the bar as the name takes above it, so the bar is what
+; sits on the plate's center. The fill has its own colors, dark to light, and
+; covers the trail; the trail only shows while a value drops. False when
+; _metersGen moved under it.
+Bool Function _buildLabeledRow(Int meter, Int x, Int y, Int gen)
+	iWant_Widgets w = iBars.iWidgets
+	Int scale = metersScale
+	Int inset = LABEL_INSET * scale / 100
+	Int steps = _meterFillSteps(STYLE_LABELED)
+	Int down = LABEL_H * scale / 200
+	_placeMeterBar(meter, STYLE_LABELED, x, y, steps + inset)
+	Int fillX = _meterPointX(meter, 0, down)
+	Int fillY = _meterPointY(meter, 0, down)
+	If !_loadMeterLayer(_meterBarId, meter, "label_plate_" + _meterArtName(meter), _meterPointX(meter, steps, down), _meterPointY(meter, steps, down), (LABEL_BAR_H + 2 * LABEL_H) * scale / 100, 2 * (steps + inset), gen)
+		Return False
+	EndIf
+	If !_loadMeterLayer(_meterOverId, meter, "label_trail", fillX, fillY, LABEL_FILL_H, 200, gen)
+		Return False
+	EndIf
+	w.setZoom(_meterOverId[meter], 0, scale)
+	If !_loadMeterFill(meter, "label_fill_" + _meterFamily(meter), fillX, fillY, LABEL_FILL_H, 200, gen)
+		Return False
+	EndIf
+	Return _loadMeterNumber(meter, "0", "$EverywhereBoldFont", LABEL_TEXT * scale / 100, gen)
+EndFunction
+
+; A panel bar: a dark box with the name and number over a framed bar. As in the
+; labeled bar, the clear room under the box puts the bar on the plate's center.
+; False when _metersGen moved under it.
+Bool Function _buildPanelRow(Int meter, Int x, Int y, Int gen)
+	Int scale = metersScale
+	Int inset = PANEL_INSET * scale / 100
+	Int steps = _meterFillSteps(STYLE_PANEL)
+	Int width = 2 * (steps + inset)
+	Int down = PANEL_BAR_DOWN * scale / 100
+	_placeMeterBar(meter, STYLE_PANEL, x, y, steps + inset)
+	Int barX = _meterPointX(meter, steps, down)
+	Int barY = _meterPointY(meter, steps, down)
+	If !_loadMeterLayer(_meterBarId, meter, "panel_plate_" + _meterArtName(meter), barX, barY, (PANEL_H + 2 * PANEL_BAR_DOWN) * scale / 100, width, gen)
+		Return False
+	EndIf
+	If !_loadMeterLayer(_meterGlowId, meter, "panel_glow", barX, barY, PANEL_GLOW_H * scale / 100, width, gen)
+		Return False
+	EndIf
+	If !_loadMeterFill(meter, _panelFill(meter, 0), _meterPointX(meter, 0, down), _meterPointY(meter, 0, down), PANEL_FILL_H, 200, gen)
+		Return False
+	EndIf
+	Return _loadMeterNumber(meter, "0%", "$EverywhereFont", PANEL_TEXT * scale / 100, gen)
+EndFunction
+
+; The number of a labeled or panel bar, faded out like its row. False when
+; _metersGen moved under it.
+Bool Function _loadMeterNumber(Int meter, String text, String font, Int size, Int gen)
+	iWant_Widgets w = iBars.iWidgets
+	Int along = _meterNumberAlong(0)
+	Int down = _meterNumberDown()
+	Int id = w.loadText(text, font, size, _meterPointX(meter, along, down), _meterPointY(meter, along, down), False)
+	If gen != _metersGen
+		w.destroy(id)
+		Return False
+	EndIf
+	_meterTextId[meter] = id
+	If _metersBuiltUpright
+		w.setRotation(id, -90)
+	EndIf
+	w.setRGB(id, 236, 232, 224)
+	w.setTransparency(id, 0)
+	w.setVisible(id, 1)
+	Return True
+EndFunction
+
+; How far along the bar the number's center is, so that it ends where the bar
+; (labeled) or the box's margin (panel) does. A text is placed by its center and its width is not known
+; in time, so it is counted, in hundredths of the text size: 46 for a digit of
+; the HUD font, 73 for the percent sign.
+Int Function _meterNumberAlong(Int pct)
+	Int wide = 46
+	If pct >= 100
+		wide = 138
+	ElseIf pct >= 10
+		wide = 92
+	EndIf
+	Int size = LABEL_TEXT
+	Int end = 2 * _meterFillSteps(_metersBuiltStyle)
+	If _metersBuiltStyle == STYLE_PANEL
+		size = PANEL_TEXT
+		wide += 73
+		end += (PANEL_INSET - 8) * metersScale / 100
+	EndIf
+	Return end - wide * size * metersScale / 20000
+EndFunction
+
+; From the row's middle to the line the name is in, rounded: it is a matter of
+; a few pixels
+Int Function _meterNumberDown()
+	If _metersBuiltStyle == STYLE_PANEL
+		Return 0 - (PANEL_TEXT_UP * metersScale + 50) / 100
+	EndIf
+	Return 0 - (LABEL_BAR_H * metersScale + 100) / 200
+EndFunction
+
+Function _setMeterNumber(Int meter, String text, Int pct)
+	iWant_Widgets w = iBars.iWidgets
+	Int along = _meterNumberAlong(pct)
+	Int down = _meterNumberDown()
+	w.setText(_meterTextId[meter], text)
+	w.setPos(_meterTextId[meter], _meterPointX(meter, along, down), _meterPointY(meter, along, down))
+EndFunction
+
+; A meter's name in the file names of misc/meters
+String Function _meterArtName(Int meter)
+	If meter == 0
+		Return "willpower"
+	ElseIf meter == 1
+		Return "arousal"
+	ElseIf meter == 2
+		Return "fhu_total"
+	ElseIf meter == 3
+		Return "fhu_vaginal"
+	ElseIf meter == 4
+		Return "fhu_anal"
+	ElseIf meter == 5
+		Return "fhu_oral"
+	ElseIf meter == 6
+		Return "wt_vaginal"
+	ElseIf meter == 7
+		Return "wt_anal"
+	EndIf
+	Return "wt_oral"
+EndFunction
+
+; Which colors its drawn fills have: willpower, arousal, cum, wear and tear
+Int Function _meterFamily(Int meter)
+	If meter <= 1
+		Return meter
+	ElseIf meter <= 5
+		Return 2
+	EndIf
+	Return 3
+EndFunction
+
+; How close a meter is to its bad end, 0-100: willpower counts down to it
+Int Function _meterHeat(Int meter, Int pct)
+	If meter == 0
+		Return 100 - pct
+	EndIf
+	Return pct
+EndFunction
+
+; The color a panel fill's tip has: its own, from 25 on yellow, from 50 orange,
+; from 75 red
+Int Function _panelTone(Int meter, Int pct)
+	Int tone = _meterHeat(meter, pct) / 25
+	If tone > 3
+		tone = 3
+	EndIf
+	Return tone
+EndFunction
+
+String Function _panelFill(Int meter, Int tone)
+	Return "panel_fill_" + _meterFamily(meter) + "_" + tone
+EndFunction
+
+; A panel fill's colors are art, so a new tone is a new widget. It comes up at
+; the length the old one has, and the old one stays in _meterOverId until then,
+; where _destroyMeters finds it. False when _metersGen moved under it.
+Bool Function _swapPanelFill(Int meter, Int tone, Int gen)
+	iWant_Widgets w = iBars.iWidgets
+	Int down = PANEL_BAR_DOWN * metersScale / 100
+	_meterOverId[meter] = _meterFillId[meter]
+	_meterFillId[meter] = -1
+	If !_loadMeterFill(meter, _panelFill(meter, tone), _meterPointX(meter, 0, down), _meterPointY(meter, 0, down), PANEL_FILL_H, 200, gen)
+		Return False
+	EndIf
+	If _meterDrawn[meter] > 0
+		Int n = _meterFillLength(meter, _meterDrawn[meter])
+		w.setZoom(_meterFillId[meter], n, metersScale)
+		w.setPos(_meterFillId[meter], _meterPointX(meter, n, down), _meterPointY(meter, n, down))
+	EndIf
+	If _meterShown[meter]
+		w.setTransparency(_meterFillId[meter], 100)
+	EndIf
+	If gen != _metersGen
+		Return False
+	EndIf
+	Int old = _meterOverId[meter]
+	_meterOverId[meter] = -1
+	w.destroy(old)
+	Return True
+EndFunction
+
+; Light the frame up once. The light always ends out, whatever its row does.
+Function _flashPanel(Int meter)
+	iBars.iWidgets.doTransition(_meterGlowId[meter], 100, 4)
+	iBars.iWidgets.doTransition(_meterGlowId[meter], 0, 10, "alpha", "none", "none", 10)
+EndFunction
+
+; Half the length of a bar's or tube's fill at a value, which is its scale too
+Int Function _meterFillLength(Int meter, Int pct)
+	Int n = pct * _meterFillSteps(_metersBuiltStyle) / 100
+	If n == 0 && pct > 0
+		n = 1
+	EndIf
+	Return n
+EndFunction
+
+; One piece of a drawn style, faded out like its row. Its id goes into
+; ids[meter] before the next widget call lets another thread in: from then on
+; _destroyMeters can take it down. False when _metersGen moved under it.
+Bool Function _loadMeterLayer(Int[] ids, Int meter, String layer, Int x, Int y, Int height, Int width, Int gen)
+	iWant_Widgets w = iBars.iWidgets
+	Int id = w.loadLibraryWidget("misc/meters/" + layer, x, y, False)
+	If gen != _metersGen
+		w.destroy(id)
+		Return False
+	EndIf
+	ids[meter] = id
+	w.setSize(id, height, width)
+	If _metersBuiltUpright
+		; after the size: Flash would size what the turned piece covers
+		w.setRotation(id, -90)
+	EndIf
+	w.setTransparency(id, 0)
+	w.setVisible(id, 1)
+	Return True
+EndFunction
+
+; The fill, empty, at the end it grows from. It is sized to its own texture
+; first and only ever zoomed after that: Flash keeps one scale for both calls,
+; the Prisma renderer multiplies them, and this way the two agree.
+Bool Function _loadMeterFill(Int meter, String layer, Int x, Int y, Int height, Int width, Int gen)
+	If !_loadMeterLayer(_meterFillId, meter, layer, x, y, height, width, gen)
+		Return False
+	EndIf
+	Int id = _meterFillId[meter]
+	If _metersBuiltStyle == STYLE_TUBES
+		iBars.iWidgets.setZoom(id, metersScale, 0)
+	Else
+		iBars.iWidgets.setZoom(id, 0, metersScale)
+	EndIf
+	; labeled and panel fills are drawn in their colors
+	If _metersBuiltStyle != STYLE_LABELED && _metersBuiltStyle != STYLE_PANEL
+		_tintMeterFill(meter, id)
+	EndIf
+	Return True
+EndFunction
+
+; Bring a row to a value. False when _metersGen moved under it.
+Bool Function _drawMeterValue(Int meter, Int pct, Int gen)
+	iWant_Widgets w = iBars.iWidgets
+	Int style = _metersBuiltStyle
+	If style == STYLE_RINGS
+		Return _loadMeterArc(meter, pct, gen)
+	ElseIf style == STYLE_NUMBERS
+		w.setText(_meterBarId[meter], pct + "%")
+	ElseIf style == STYLE_IWANT
+		w.setMeterPercent(_meterBarId[meter], pct)
+		; willpower broken: the bar flashes on the way to 0
+		If meter == 0 && pct <= 0 && _meterDrawn[meter] > 0
+			w.doMeterFlash(_meterBarId[meter])
+		EndIf
+	Else
+		If style == STYLE_PANEL
+			Int oldTone = 0
+			If _meterDrawn[meter] >= 0
+				oldTone = _panelTone(meter, _meterDrawn[meter])
+			EndIf
+			Int tone = _panelTone(meter, pct)
+			If tone != oldTone && !_swapPanelFill(meter, tone, gen)
+				Return False
+			EndIf
+		EndIf
+		; length and center move together, so the far end alone is seen moving
+		Int id = _meterFillId[meter]
+		Int n = _meterFillLength(meter, pct)
+		Int center = _meterFillFrom[meter] + n
+		String axis = "x"
+		If _metersBuiltUpright || style == STYLE_TUBES
+			center = _meterFillFrom[meter] - n
+			axis = "y"
+		EndIf
+		; a turned fill still grows along its own x
+		If style == STYLE_TUBES
+			w.doTransition(id, n, FILL_FRAMES, "yscale")
+		Else
+			w.doTransition(id, n, FILL_FRAMES, "xscale")
+		EndIf
+		w.doTransition(id, center, FILL_FRAMES, axis)
+		If style == STYLE_LABELED
+			; the trail is ahead of a rising fill and stays behind a falling one
+			Int frames = 1
+			Int wait = 0
+			If pct < _meterDrawn[meter]
+				frames = TRAIL_FRAMES
+				wait = TRAIL_WAIT
+			EndIf
+			w.doTransition(_meterOverId[meter], n, frames, "xscale", "regular", "out", wait)
+			w.doTransition(_meterOverId[meter], center, frames, axis, "regular", "out", wait)
+			_setMeterNumber(meter, pct As String, pct)
+		ElseIf style == STYLE_PANEL
+			_setMeterNumber(meter, pct + "%", pct)
+		EndIf
+	EndIf
+	Return True
+EndFunction
+
+; A ring's arc is one texture per step of 5%. The new one is on screen before
+; the old one goes, so the ring does not blink; the old id waits in
+; _meterOverId, where _destroyMeters finds it. False when _metersGen moved
+; under it.
+Bool Function _loadMeterArc(Int meter, Int pct, Int gen)
+	iWant_Widgets w = iBars.iWidgets
+	Int step = (pct * RING_STEPS + 50) / 100
+	If step == 0 && pct > 0
+		step = 1
+	ElseIf step == RING_STEPS && pct < 100
+		step = RING_STEPS - 1
+	EndIf
+	; a ring has no end to grow from: _meterFillFrom holds the step its arc shows
+	If _meterFillId[meter] >= 0 && _meterFillFrom[meter] == step
+		Return True
+	EndIf
+	_meterOverId[meter] = _meterFillId[meter]
+	_meterFillId[meter] = -1
+	_meterFillFrom[meter] = step
+	If step > 0
+		Int edge = RING_SIZE * metersScale / 100
+		If !_loadMeterLayer(_meterFillId, meter, "ring_" + step, _meterIconX[meter], _meterIconY[meter], edge, edge, gen)
+			Return False
+		EndIf
+		_tintMeterFill(meter, _meterFillId[meter])
+		If _meterShown[meter]
+			w.setTransparency(_meterFillId[meter], 100)
+		EndIf
+	EndIf
+	If gen != _metersGen
+		Return False
+	EndIf
+	If _meterOverId[meter] >= 0
+		Int old = _meterOverId[meter]
+		_meterOverId[meter] = -1
+		w.destroy(old)
+	EndIf
 	Return True
 EndFunction
 
@@ -1565,11 +2345,10 @@ Bool Function _drawMeters(Bool[] wanted, Int gen)
 		EndIf
 		If wanted[i] && _meterBarId[i] >= 0
 			Int pct = v[i]
-			If pct != _meterDrawn[i]
-				iBars.iWidgets.setMeterPercent(_meterBarId[i], pct)
-				; willpower broken: the bar flashes on the way to 0
-				If i == 0 && pct <= 0 && _meterDrawn[i] > 0
-					iBars.iWidgets.doMeterFlash(_meterBarId[i])
+			Bool changed = pct != _meterDrawn[i]
+			If changed
+				If !_drawMeterValue(i, pct, gen)
+					Return False
 				EndIf
 				_meterDrawn[i] = pct
 			EndIf
@@ -1600,6 +2379,9 @@ Bool Function _drawMeters(Bool[] wanted, Int gen)
 			If show != _meterShown[i]
 				_fadeMeter(i, show)
 			EndIf
+			If changed && show && _metersBuiltStyle == STYLE_PANEL && _meterHeat(i, pct) >= PANEL_GLOW_FROM
+				_flashPanel(i)
+			EndIf
 		EndIf
 		i += 1
 	EndWhile
@@ -1612,6 +2394,15 @@ Function _fadeMeter(Int meter, Bool show)
 		alpha = 100
 	EndIf
 	iBars.iWidgets.doTransition(_meterBarId[meter], alpha, METER_FADE_FRAMES)
+	If _meterFillId[meter] >= 0
+		iBars.iWidgets.doTransition(_meterFillId[meter], alpha, METER_FADE_FRAMES)
+	EndIf
+	If _meterOverId[meter] >= 0
+		iBars.iWidgets.doTransition(_meterOverId[meter], alpha, METER_FADE_FRAMES)
+	EndIf
+	If _meterTextId[meter] >= 0
+		iBars.iWidgets.doTransition(_meterTextId[meter], alpha, METER_FADE_FRAMES)
+	EndIf
 	If _meterIconId[meter] >= 0
 		iBars.iWidgets.doTransition(_meterIconId[meter], alpha, METER_FADE_FRAMES)
 	EndIf
@@ -1622,12 +2413,27 @@ EndFunction
 ; stages change rarely. False when _metersGen moved under it.
 Bool Function _loadMeterIcon(Int meter, Int stage, Int gen)
 	iWant_Widgets w = iBars.iWidgets
+	Int style = _metersBuiltStyle
+	Bool glyph = style == STYLE_TUBES || style == STYLE_RINGS
 	If _meterIconId[meter] >= 0
+		If glyph
+			; one glyph for every stage; willpower's turns red when broken
+			_meterIconStage[meter] = stage
+			_tintMeterIcon(meter, stage, _meterIconId[meter])
+			Return True
+		EndIf
 		w.destroy(_meterIconId[meter])
 		_meterIconId[meter] = -1
 	EndIf
-	Int iconSize = METER_ICON * metersScale / 100
-	Int id = w.loadLibraryWidget(_meterIconPath(meter, stage), _meterIconX[meter], _meterIconY[meter], False)
+	Int iconSize = _meterIconEdge(style)
+	String path
+	If glyph
+		; bare, without the ring: these styles show the value right around it
+		path = "misc/meters/glyph_" + _meterArtName(meter)
+	Else
+		path = _meterIconPath(meter, stage)
+	EndIf
+	Int id = w.loadLibraryWidget(path, _meterIconX[meter], _meterIconY[meter], False)
 	If gen != _metersGen
 		w.destroy(id)
 		Return False
@@ -1686,6 +2492,19 @@ String Function _meterIconPath(Int meter, Int stage)
 	Return base + stage
 EndFunction
 
+; The light one of the two colors _colorMeter gives the iWant meter
+Function _tintMeterFill(Int meter, Int id)
+	If meter == 0
+		iBars.iWidgets.setRGB(id, 200, 164, 255)
+	ElseIf meter == 1
+		iBars.iWidgets.setRGB(id, 255, 112, 192)
+	ElseIf meter <= 5
+		iBars.iWidgets.setRGB(id, 251, 245, 233)
+	Else
+		iBars.iWidgets.setRGB(id, 255, 72, 72)
+	EndIf
+EndFunction
+
 ; Willpower purple; the others take the colors of their icons' stages:
 ; arousal pink, cum cream, wear and tear red.
 Function _colorMeter(Int meter, Int id)
@@ -1727,7 +2546,7 @@ EndFunction
 ; which is why the DLL moves those as a group and never bar by bar.
 ;
 ; Layout string: "v=2|b0=x,y,type,size,visible|...|b9=...
-;   |npc=x,y,stride|n1=name|n2=name|n3=name|meters=x,y,scale,rows,always
+;   |npc=x,y,stride|n1=name ... n8=name|meters=x,y,scale,rows,always
 ;   |sp=icon spacing percent (0: out of reach)"
 ; The bars' icons come on their own (editorBarIcons), read only while the
 ; page shows them: they cost a call into iWant per seat.
@@ -1746,9 +2565,20 @@ String Function editorLayout()
 		bar += 1
 	EndWhile
 	s += "|npc=" + npcGroupX + "," + npcGroupY + "," + npcVerticalSpacing
-	s += "|n1=" + _editorSlotName(1) + "|n2=" + _editorSlotName(2) + "|n3=" + _editorSlotName(3)
+	Int nslot = 1
+	While nslot < getSlotCount()
+		s += "|n" + nslot + "=" + _editorSlotName(nslot)
+		nslot += 1
+	EndWhile
 	s += "|meters=" + metersX + "," + metersY + "," + metersScale + "," + _editorMeterRows() + "," + (metersAlwaysShow As Int)
 	s += "|sp=" + getIconSpacing()
+	; 4.0.0: what iWant's own MCM held per bar. o<bar>=auto-hide 0/1, seconds,
+	; skip hidden 0/1, hotkey (-1 none), key mode (0 off, 1 toggle, 2 hold)
+	bar = 0
+	While bar < 4
+		s += "|o" + bar + "=" + (iBars._getBarShowOnChange(bar) As Int) + "," + iBars._getBarAutoHideTime(bar) + "," + (iBars._getBarHideOnAlpha0(bar) As Int) + "," + iBars._getBarHotkey(bar) + "," + iBars.getBarKeyMode(bar)
+		bar += 1
+	EndWhile
 	Return s
 EndFunction
 
@@ -1765,16 +2595,15 @@ EndFunction
 ; label already reads "No Icon - No Icon", so it is left out.
 String Function _editorBarIcons()
 	String s = ""
-	String[] labels = iBars.iconLabel
 	Int perBar = iBars.ICONS_PER_STATUS_BAR
 	Int bar = 0
 	While bar < 4
 		Int seat = 0
 		While seat < perBar
 			Int icon = iBars._getBarIcon(bar, seat)
-			If icon >= 0 && labels && icon < labels.Length
-				String label = labels[icon]
-				If label != "" && label != "No Icon - No Icon"
+			If icon >= 0
+				String label = iBars._getIconLabel(icon)
+				If label != ""
 					s += "|ic=" + bar + "," + seat + "," + icon + "," + label
 				EndIf
 			EndIf
@@ -1814,211 +2643,10 @@ Int Function _editorMeterRows()
 	Return rows
 EndFunction
 
-; Each stage of an iWant icon is a widget of its own. iWant's draw places only
-; the stage an icon shows, and with Skip Hidden Icons on (iWant's default) it
-; passes over a widget at alpha 0, which every stage is once it faded out. So a
-; stage shown earlier keeps the place it was last drawn at: after its bar is
-; moved, turned, resized, respaced or closes up around a released icon, the
-; next change back to that stage fades it in at the old place, in the old
-; shape, until a later draw moves it. A game load clears it (iWant makes every
-; widget again); iWant's own MCM edits leave the same gap.
-; So each pass compares a signature of every bar (the DLL reads iWant's private
-; arrays) with the last one seen and, for a bar that changed, puts every stage
-; its icons do not show where it would come up, at alpha 0, before the modules
-; set any stage. The last signatures stay in the save: a change made while the
-; mod was off is placed on its first pass, and one seen after a load costs one
-; placement of widgets iWant just made.
+; The last signature of each iWant bar, from the 3.4.2 placement of idle
+; stages. Unused since 4.0.0 (the engine places every stage itself); kept so
+; the saves that hold it load clean.
 Int[] _barSig
-
-Function _placeAfterLayoutChanges()
-	If !slw_bridge.hasLayoutNatives()
-		Return
-	EndIf
-	Int[] sig = slw_bridge.GetIWantBarSignatures(iBars)
-	If !sig
-		Return
-	EndIf
-	If !_barSig || _barSig.Length != sig.Length
-		; nothing to compare with yet: the widgets are where iWant last drew them
-		_barSig = sig
-		Return
-	EndIf
-	Int gen = _passGen
-	Int bar = 0
-	While bar < sig.Length
-		If sig[bar] != _barSig[bar]
-			Int result = _placeIdleStages(bar, gen)
-			If result < 0
-				; a game load came in the middle, and iWant made every widget again
-				Return
-			EndIf
-			_barSig[bar] = sig[bar]
-			If result == 0
-				; an icon changed stage meanwhile: place the bar again next pass
-				_barSig[bar] = sig[bar] + 1
-			EndIf
-		EndIf
-		bar += 1
-	EndWhile
-EndFunction
-
-; Puts every stage of the bar's icons that is not shown where iWant's draw
-; would put it once shown, at alpha 0. A line steps (size * step) As Int from
-; the anchor; a circle (radius size * 2) or half circle (size * 3) spreads its
-; icons evenly over the arc; an orbit has seat 0 at the center and the rest on
-; a circle. A seat counts when its shown stage is visible, since the draw skips
-; the rest; a seat that does not count gets the place it takes once a stage of
-; it shows. In an auto-hide bar that has faded out the shown stages are placed
-; too, since the draw skipped those as well.
-; 1 = done, 0 = done but an icon changed stage meanwhile, -1 = a game load.
-Int Function _placeIdleStages(Int bar, Int gen)
-	If !iBars.isReady()
-		Return -1
-	EndIf
-	iWant_Widgets widgets = iBars.iWidgets
-	If !widgets || !iBars._getBarHideOnAlpha0(bar)
-		; without Skip Hidden Icons the draw places faded stages too
-		Return 1
-	EndIf
-	Int type = iBars._getBarType(bar)
-	Int perBar = iBars.ICONS_PER_STATUS_BAR
-	Int[] icons = Utility.CreateIntArray(perBar, -1)
-	Int[] shown = Utility.CreateIntArray(perBar, -1)
-	Bool[] counts = Utility.CreateBoolArray(perBar, False)
-	; seats that count, on the line or the arc (an orbit's center is neither)
-	Int n = 0
-	Int seat = 0
-	While seat < perBar
-		Int icon = iBars._getBarIcon(bar, seat)
-		Int s = -1
-		If icon >= 0
-			s = slw_bridge.GetIWantIconState(iBars, icon)
-		EndIf
-		If s >= 0
-			icons[seat] = icon
-			shown[seat] = s
-			If iBars._getIconWidget(icon, s) >= 0 && iBars._getIconAlpha(icon, s) > 0
-				counts[seat] = True
-				If type != 5 || seat > 0
-					n += 1
-				EndIf
-			EndIf
-		EndIf
-		seat += 1
-	EndWhile
-
-	Float x0 = iBars._getBarX(bar) As Float
-	Float y0 = iBars._getBarY(bar) As Float
-	Int size = iBars._getBarIconSize(bar)
-	Float dx = 0.0
-	Float dy = 0.0
-	Float radius = 0.0
-	Float start = 0.0
-	Float sweep = 360.0
-	If type < 4
-		Float step = slw_bridge.GetIWantIconStep(iBars)
-		If step <= 0.0
-			step = 1.5
-		EndIf
-		Float change = ((size As Float * step) As Int) As Float
-		If type == 0
-			dx = 0.0 - change
-		ElseIf type == 1
-			dx = change
-		ElseIf type == 2
-			dy = 0.0 - change
-		Else
-			dy = change
-		EndIf
-	ElseIf type <= 5
-		radius = ((size As Float * 2.0) As Int) As Float
-	Else
-		radius = ((size As Float * 3.0) As Int) As Float
-		sweep = 180.0
-		If type == 7
-			start = 180.0
-		ElseIf type == 8
-			start = 90.0
-		ElseIf type == 9
-			start = 270.0
-		EndIf
-	EndIf
-	Bool placeShown = _barFadedOut(bar)
-	Int states = iBars.MAX_STATES_PER_ICON
-
-	Int result = 1
-	; seats that count before this one
-	Int k = 0
-	seat = 0
-	While seat < perBar
-		Int icon = icons[seat]
-		If icon >= 0
-			If gen != _passGen || !iBars.isReady()
-				Return -1
-			EndIf
-			Float px = x0
-			Float py = y0
-			If type < 4
-				px = x0 + dx * k
-				py = y0 + dy * k
-			ElseIf type != 5 || seat > 0
-				Int total = n
-				If !counts[seat]
-					total = n + 1
-				EndIf
-				Float deg = sweep
-				If total > 1
-					If sweep == 360.0
-						deg = 360.0 / total
-					Else
-						deg = 180.0 / (total - 1)
-					EndIf
-				EndIf
-				Float angle = start + deg * k
-				px = x0 + radius * Math.Cos(angle)
-				py = y0 + radius * Math.Sin(angle)
-			EndIf
-			Int ix = Math.Floor(px + 0.5)
-			Int iy = Math.Floor(py + 0.5)
-			Int s = 0
-			While s < states
-				If s != shown[seat] || placeShown
-					Int w = iBars._getIconWidget(icon, s)
-					If w >= 0
-						If s != shown[seat]
-							widgets.setTransparency(w, 0)
-						EndIf
-						widgets.setPos(w, ix, iy)
-					EndIf
-				EndIf
-				s += 1
-			EndWhile
-			If slw_bridge.GetIWantIconState(iBars, icon) != shown[seat]
-				; It changed stage on another mod's thread, maybe onto a stage just
-				; set to alpha 0. iWant fades the stage it shows back in, read
-				; inside iWant, so a change after this read is not undone.
-				iBars._resetIconVisibility(icon)
-				result = 0
-			EndIf
-			If counts[seat] && (type != 5 || seat > 0)
-				k += 1
-			EndIf
-		EndIf
-		seat += 1
-	EndWhile
-	Return result
-EndFunction
-
-; An auto-hide bar whose icons have all faded: none changed for longer than its
-; hide time (iWant fades an icon that many seconds after its change), or the
-; last change is from an earlier session's clock.
-Bool Function _barFadedOut(Int bar)
-	If !iBars._getBarShowOnChange(bar) || !hasBarsAPI()
-		Return False
-	EndIf
-	Float since = Utility.GetCurrentRealTime() - iBars.getBarLastChangeTime(bar)
-	Return since < 0.0 || since > (iBars._getBarAutoHideTime(bar) + 1) As Float
-EndFunction
 
 Function editorSetBarPos(Int bar, Int x, Int y)
 	If !iBars || !iBars.isReady() || bar < 0 || bar > 3
@@ -2047,14 +2675,11 @@ Function editorMoveIconInBar(Int bar, Int seat, Int icon, Int dir)
 	If seat < 0 || seat >= perBar || iBars._getBarIcon(bar, seat) != icon
 		Return
 	EndIf
-	; the next seat the page lists: _editorBarIcons leaves out the blank icon
-	; and released ones (label "No Icon - No Icon"), so they are skipped here too
-	String[] labels = iBars.iconLabel
 	Int other = -1
 	Int t = seat + dir
 	While t >= 0 && t < perBar && other < 0
 		Int candidate = iBars._getBarIcon(bar, t)
-		If candidate >= 0 && labels && candidate < labels.Length && labels[candidate] != "" && labels[candidate] != "No Icon - No Icon"
+		If candidate >= 0
 			other = candidate
 		Else
 			t += dir
@@ -2063,7 +2688,7 @@ Function editorMoveIconInBar(Int bar, Int seat, Int icon, Int dir)
 	If other < 0
 		Return
 	EndIf
-	iBars._setBarIcon(bar, seat, other)
+	; seating the icon on its neighbour's seat swaps the two
 	iBars._setBarIcon(bar, t, icon)
 	iBars._drawBar(bar)
 EndFunction
@@ -2105,6 +2730,36 @@ Function editorSetBarType(Int bar, Int type)
 	iBars._drawBar(bar)
 EndFunction
 
+; The player bars' own options (4.0.0; iWant's MCM had them). Auto-hide: the
+; bar's icons come up on a change and fade seconds later. Skip hidden: an
+; icon at alpha 0 leaves no gap. Hotkey mode 1 toggles the bar, 2 shows it
+; while held.
+Function editorSetBarAutoHide(Int bar, Bool on, Int seconds)
+	If !iBars || !iBars.isReady() || bar < 0 || bar > 3
+		Return
+	EndIf
+	iBars._setBarAutoHideTime(bar, clampInt(seconds, 1, 600))
+	iBars._setBarShowOnChange(bar, on)
+	; every icon of the bar shows again, and an auto-hide bar starts its count
+	_reloadOwed = True
+	_refreshSoon(REFRESH_SOON)
+EndFunction
+
+Function editorSetBarSkipHidden(Int bar, Bool on)
+	If !iBars || !iBars.isReady() || bar < 0 || bar > 3
+		Return
+	EndIf
+	iBars._setBarHideOnAlpha0(bar, on)
+	iBars._drawBar(bar)
+EndFunction
+
+Function editorSetBarHotkey(Int bar, Int hotkey, Int mode)
+	If !iBars || !iBars.isReady() || bar < 0 || bar > 3 || mode < 0 || mode > 2
+		Return
+	EndIf
+	iBars.setBarHotkey(bar, hotkey, mode)
+EndFunction
+
 Function editorSetNpcGroup(Int x, Int y)
 	setNpcGroupPos(x, y)
 	_layoutNpcBars()
@@ -2114,35 +2769,28 @@ Function editorSetNpcSpacing(Int v)
 	setNpcVerticalSpacing(v)
 EndFunction
 
-; iWant's icon step, as a percent of the icon size (150 is iWant's own): how
-; far a line bar puts each icon from the one before. iWant keeps it in a
-; private variable, ONE value for every bar of every mod, which only the DLL's
-; natives reach (slw_bridge.GetIWantIconStep). It stays iWant's state, saved
-; with its script like the bars' positions; SL Widgets keeps no copy.
+; The icon step of line bars, as a percent of the icon size (150 was iWant's
+; own): how far a bar puts each icon from the one before. One value for every
+; bar, kept by slw_bars in the save.
 Int Property ICON_SPACING_MIN = 80 AutoReadOnly Hidden  ; Layout::kMinIconSpacing in the DLL
 Int Property ICON_SPACING_MAX = 300 AutoReadOnly Hidden
 
-; 0 when it cannot be read: no DLL, iWant not up, or an iWant build without it
+; 0 while the bars are not up
 Int Function getIconSpacing()
-	If !iBars || !iBars.isReady() || !slw_bridge.hasNatives()
+	If !iBars || !iBars.isReady()
 		Return 0
 	EndIf
-	Float step = slw_bridge.GetIWantIconStep(iBars)
-	If step <= 0.0
-		Return 0
-	EndIf
-	Return (step * 100.0 + 0.5) As Int
+	Return iBars.getSpacing()
 EndFunction
 
-; Sets it and redraws every bar; False when it cannot be set
+; Sets it and redraws every bar; False while the bars are not up
 Bool Function setIconSpacing(Int percent)
-	If !iBars || !iBars.isReady() || !slw_bridge.hasNatives()
+	If !iBars || !iBars.isReady()
 		Return False
 	EndIf
-	Float step = clampInt(percent, ICON_SPACING_MIN, ICON_SPACING_MAX) As Float / 100.0
-	If !slw_bridge.SetIWantIconStep(iBars, step)
-		Return False
-	EndIf
+	iBars.setSpacing(clampInt(percent, ICON_SPACING_MIN, ICON_SPACING_MAX))
+	; the width of the NPC columns follows it; the pass moves the labels along
+	_pushNpcBarLayout()
 	iBars._drawAllBars()
 	Return True
 EndFunction
@@ -2251,15 +2899,15 @@ Function requestLabelRebuild()
 EndFunction
 
 Function requestNpcRelease(Int slot)
-	If slot < 1 || slot > 3
+	If slot < 1 || slot > 8
 		Return
 	EndIf
 	If config.slw_stopped
 		releaseNpcSlot(slot)
 		Return
 	EndIf
-	If !_npcReleaseOwed
-		_npcReleaseOwed = new Bool[4]
+	If !_npcReleaseOwed || _npcReleaseOwed.Length < 9
+		_npcReleaseOwed = new Bool[9]
 	EndIf
 	_npcReleaseOwed[slot] = True
 	_refreshSoon(0.2)
@@ -2276,5 +2924,9 @@ Function storeNpcLabelOffset(Int slot, Int x, Int y)
 	ElseIf slot == 3
 		npc3_labelOffsetX = x
 		npc3_labelOffsetY = y
+	ElseIf slot >= 4 && slot <= 8
+		_ensureLabelOffsets()
+		_labelOffX[slot] = x
+		_labelOffY[slot] = y
 	EndIf
 EndFunction

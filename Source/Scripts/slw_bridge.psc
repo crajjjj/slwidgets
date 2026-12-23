@@ -164,6 +164,29 @@ Function MoveIconToBar(Int bar, Int seat, Int icon, Int target) Global
 	EndIf
 EndFunction
 
+; 4.0.0: the player bars' options iWant's MCM used to hold
+Function SetBarAutoHide(Int bar, Bool on, Int seconds) Global
+	slw_widget_controller w = _controller()
+	If w
+		w.editorSetBarAutoHide(bar, on, seconds)
+	EndIf
+EndFunction
+
+Function SetBarSkipHidden(Int bar, Bool on) Global
+	slw_widget_controller w = _controller()
+	If w
+		w.editorSetBarSkipHidden(bar, on)
+	EndIf
+EndFunction
+
+; mode 0 no hotkey use, 1 press to toggle, 2 hold to show; hotkey -1 = none
+Function SetBarHotkey(Int bar, Int hotkey, Int mode) Global
+	slw_widget_controller w = _controller()
+	If w
+		w.editorSetBarHotkey(bar, hotkey, mode)
+	EndIf
+EndFunction
+
 Function SetBarSize(Int bar, Int size) Global
 	slw_widget_controller w = _controller()
 	If w
@@ -232,7 +255,7 @@ EndFunction
 
 ; iWant's icon step: how far a line bar puts each icon from the one before, in
 ; icon sizes. It is BAR_SPACING_PERCENTAGE, a private Float of the
-; iWant_Status_Bars script (1.5, one value for every bar of every mod), which no
+; slw_bars script (1.5, one value for every bar of every mod), which no
 ; other script can reach. 0.0 when the DLL cannot find it on the quest.
 Float Function GetIWantIconStep(Quest bars) Global Native
 
@@ -248,7 +271,7 @@ Bool Function hasLayoutNatives() Global
 EndFunction
 
 ; The stage iWant shows for an icon: iconActiveStatus, a private Int[] of the
-; iWant_Status_Bars script. -1 when the DLL cannot read it.
+; slw_bars script. -1 when the DLL cannot read it.
 Int Function GetIWantIconState(Quest bars, Int icon) Global Native
 
 ; One number per iWant bar that changes when its place, shape, icon size, Skip

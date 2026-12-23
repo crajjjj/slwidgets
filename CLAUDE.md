@@ -447,6 +447,7 @@ Script properties filled via the Creation Kit (CK) in the ESP/ESM must NOT be re
 | `build_release.py` | 3.4.0: builds the FOMOD `Build/SLWidgets <version>.zip` from Pyro's zip + the `ALT_STYLES` folders (`art/classic`, `art/diamond`) + `fomod/`, after checking the DLL version, the DDS headers, the translation files and that every style library mirrors the ring one; run after the plugin and Papyrus builds |
 | `fomod/` | 3.4.0: `info.xml` (version stamped by the packager), `ModuleConfig.xml` (Core + the icon style choice), `ring.png` / `classic.png` / `diamond.png` previews |
 | `tools/esp/SlwEsp/` | Mutagen (dotnet 9) tool that registers module scripts in `SLWidgets.esp` (script on the modules quest + object property on `slw_config`); idempotent, keeps a `.bak` |
+| `build_meters.py` | 4.0.0: draws the meter styles' art into `library/misc/meters`; `--sheet` also `docs/assets/meter-styles.png` |
 | `build_willpower_icon.py` | Draws the classic brain icon of the willpower bar into `art/classic/library/slove/`; the shipped one comes from `build_icons.py` |
 | `build_aio_pack.py` | The SL Widgets pack for Needs Widget AIO 3.0+ (its own `VERSION`, a separate download): every glyph in `art/ring/glyphs` traced into a vector SWF picture `Interface/NeedsWidget/icons/<icon>_slw-<name>.swf` (64-unit canvas, glyph fitted to 52, white over three dark halo bands, the format of AIO's own pictures; AIO lists them per icon by the part before `_`), plus three styles `SKSE/Plugins/NeedsWidget/Styles/slw_ring` / `slw_diamond` / `slw_classic.ini` with their frame SWFs, sized and coloured from `build_icons`' constants and ramps (`bOwnColors = 1`). Writes `Build/aio/` and `Build/SLWidgets AIO Pack <ver>.zip`; every SWF is read back and compared before zipping; `--sheet` writes `Build/aio-pack-preview.png`. Needs numpy + scipy on top of Pillow + resvg-py. The `PICTURES` table maps glyphs to AIO icons |
 | `Interface/Translations/SLWidgets_*.txt` | MCM translation strings (10 languages) |
@@ -538,6 +539,8 @@ The things here that are NOT Status Bars icons: one stack of iWant Widgets **met
 - **Ids die with the game load.** `_forgetMeters` drops them WITHOUT touching the stage: after a load the same numbers may belong to another mod's widgets. Only `_destroyMeters` (in-session) destroys.
 - **`_metersGen`** is bumped by `_forgetMeters` (load) and `_stopMeters` (mod disabled). A pass captures it and checks it right after every widget it creates (`_buildMeters`, `_loadMeterIcon`) and on each row of `_drawMeters`; when it moved, the pass destroys the widget it just made and returns without touching `_metersBusy` or the mask. Papyrus saves running stacks and resumes them on load, so a pass saved mid-build is the same case; without this it wrote the old mask over a half-built stack and those rows never appeared.
 - **Sizes.** An iWant meter is 334x30 on the stage at 100%, in the Flash widget and in the Prisma renderer alike (read from the Prisma `index.html`); positions are widget CENTERS. A meter is scaled with `setZoom` (iWant's docs: do not `setSize` a meter), the icon with `setSize`.
+- **Styles (4.0.0).** `metersStyle` (`STYLE_*`, 0 = the iWant meter, the default) draws the whole stack another way: slim and segmented bars, upright tubes (side by side), rings, numbers, labeled bars, panel bars. A drawn row is library widgets from `misc/meters` (`build_meters.py`; `misc` ships in Core, outside the icon styles): plate in `_meterBarId`, fill in `_meterFillId`, overlay in `_meterOverId`, all looping through `_destroyMeters` / `_forgetMeters` / `_fadeMeter`. `_metersBuiltStyle` is the style on screen; draw code reads that one, never `metersStyle`. The fill is a 200-long block sized once to its own texture and then only zoomed (Flash keeps one scale for `setSize` and `setZoom`, Prisma multiplies them), so 1% of zoom is two stage pixels and the center moves in whole ones; `xscale` / `x` (tubes: `yscale` / `y`) are tweened together. A ring's arc is a texture per 5% (`_loadMeterArc`): the new one loads first, the old id waits in `_meterOverId` so a teardown still finds it. `_loadMeterLayer` stores an id before its next external call for the same reason. The geometry constants are AutoReadOnly properties and must match `build_meters.py`. **The Prisma renderer does not animate:** its `doTransition` sets the end value at once and only keeps the delay, so a style may not depend on a tween to be seen. Labeled bars (`_buildLabeledRow`): the name is art in the plate (`label_plate_*`; both renderers center text and measure it late or never, so a live name could not start at the bar's left end), the number is text in `_meterTextId`, right-aligned by digit count; the fill has its own gradient (`label_fill_*`, not tinted) and must stay opaque, because the trail (`_meterOverId`) lies under it at the same length; a drop moves the trail `TRAIL_WAIT` frames later, which shows it in Prisma too. Panel bars (`_buildPanelRow`): same plate, fill and number, and the fill's tip color follows `_meterHeat` (willpower counts down) in four tones, `panel_fill_<family>_<tone>`; a new tone is a new widget (`_swapPanelFill`), the old one parked in `_meterOverId`. The frame's light (`_meterGlowId`) is not part of `_fadeMeter`: `_flashPanel` always ends with it out.
+- **Upright bars (4.0.0).** `metersUpright` turns the rows of the bar styles (`canTurnMeters`) a quarter to the left; draw code reads `_metersBuiltUpright`. A bar row is placed once (`_placeMeterBar`) and everything on it is then a point `_meterPointX` / `_meterPointY(meter, along, down)`, which is where the turn happens; never add an offset to `_meterFillFrom` or `_meterIconX` / `_meterIconY` directly. A widget is sized first and turned after (`setRotation(id, -90)`): Flash's `_width` / `_height` measure the turned box. Zoom stays in the widget's own axes, so a turned fill still grows by `xscale` while its center moves by `y`. Icons are not turned.
 - **Rows are a bit mask** (`_wantedMeters`): switched on (`config.getMeterSwitches()`, one call for all nine) AND the mod loaded (`isSloveReady()` for willpower, the module's `isInterfaceActive()` for the rest). A changed mask, or `_metersRebuild`, destroys and rebuilds the whole stack (`setPos` has left ghosts before); a row keeps its place while faded out.
 - **Switches.** `isMeterOn(0)` is `module_slove_willpower` (the name saves and presets already know); 1-8 live in the `Bool[] _meter_use` (slot 0 unused).
 - **Values come from the modules**, not from the icons: `getArousalPercentFor` / `getCumPercentFor` / `getWearStatesFor`, which wrap the `slw_interface_*` percent readers, so the meters work with the status icons switched off. The W&T read walks every alias of the Apropos2 actors quest, so `slw_module_apropos_two._readWearStates` hands out a read younger than 0.5 s again (icons and meters read the player in the same pass). Apropos2 keeps the W&T amount private, so those meters show the stage (0-8) as eighths.
@@ -546,7 +549,7 @@ The things here that are NOT Status Bars icons: one stack of iWant Widgets **met
 - **`_meterSeen` survives the game load on purpose** (only the ids are forgotten), so the first read after a load is not a change and nothing pops up. A meter never read (-1) counts as changed, so an updated save shows its meters once.
 - **MCM changes only flag** (`requestMetersRebuild`, `setMetersLayout`); the next pass rebuilds. The 30 s preview (`_metersPreviewUntil`, willpower included, outside a scene too) starts only outside menu mode: a pass that runs while the menu is open (a preset loaded there, the close pass if menu mode lingers) leaves `_metersPreviewPending` set and asks the loop for a pass, which comes once the menu is closed (updates wait while a menu is open).
 - **`_metersBusy`** keeps the tick and the MCM-driven pass from building two stacks at once (every widget call lets the other thread in). A pass that finds it held asks the loop for another pass soon (`_refreshSoon`) instead of dropping the work until the next interval. `_forgetMeters` and `_stopMeters` clear it, together with the `_metersGen` bump that stops the pass holding it.
-- **Settings presets** carry `meter.arousal` ... `meter.wt_oral` (1-8; willpower travels as `module_slove_willpower`), `meters.alwaysshow`, `meters.holdseconds`, `meters.x`, `meters.y`, `meters.scale`. Each key is ONE string literal (`getMeterPresetKey`): JsonUtil's `GetPath*` / `SetPath*` match keys verbatim and case-sensitively (only plain `GetValue` / `SetValue` lowercase), and Papyrus keeps one casing per string, so a key built from parts can take another script's casing and miss. Loaded values are clamped to the MCM's slider ranges (`_clampInt`); a preset with a different position goes through `setMetersLayout` (rebuild + preview).
+- **Settings presets** carry `meter.arousal` ... `meter.wt_oral` (1-8; willpower travels as `module_slove_willpower`), `meters.alwaysshow`, `meters.holdseconds`, `meters.x`, `meters.y`, `meters.upright`, `meters.scale`, `meters.style`. Each key is ONE string literal (`getMeterPresetKey`): JsonUtil's `GetPath*` / `SetPath*` match keys verbatim and case-sensitively (only plain `GetValue` / `SetValue` lowercase), and Papyrus keeps one casing per string, so a key built from parts can take another script's casing and miss. Loaded values are clamped to the MCM's slider ranges (`_clampInt`); a preset with a different position goes through `setMetersLayout` (rebuild + preview).
 - **2.2.6 leftovers.** The willpower bar had its own place (`willpowerBarX` / `Y` / `Scale`, default 640 / 640 / 60) and widget state (`_willpowerMeterId` ...), and the MCM its own option ids (`_slove_*`). The properties and controller variables are kept declared and unused because saves hold them; the MCM's option ids went with the rest of its options in 3.3.0.
 
 ### Willpower value
@@ -589,6 +592,72 @@ iWant Status Bars (and any other Scaleform-based HUD widget mod) uses Skyrim's *
 - Existing saves that stored off-stage coordinates from earlier dev builds (e.g., `npcGroupX = 1700`) keep those values via property persistence; document that users should reset via MCM if they want the standard stage anchor
 
 0..1279 / 0..719 stays the rule for any position SL Widgets picks itself. iWant's own MCM is more permissive as of 2.10: its X/Y sliders derive their range from the Position Lock toggle, locked to -1280..2559 / -720..1439 (2.09 locked them to the stage, 0..1279 / 0..719) and unlocked to +-10000. That range exists for extended-stage HUD overhauls and for the Prisma renderer, which centers the stage so ultrawide margins sit at negative X. The vestigial `min_pos_*` / `max_pos_*` variables in iWant's MCM are still written by the lock toggle but no longer read.
+
+## Own status bars (4.0.0, in progress, unseen in game)
+
+iWant Status Bars is no longer a dependency: the bars are SL Widgets' own.
+iWant Widgets (the Flash original or the Prisma edition) stays the renderer
+and the one iWant requirement. Everything below "iWant Status Bars API
+requirement", and every note above about iWant's draw, its private step,
+`_placeIdleStages`, the stage raise and `OniWantIconStatusChange`, describes
+3.x: those workarounds are gone or inert, since the engine seats a stage
+before it fades it in.
+
+- **Engine** (`plugin/src/BarsEngine.cpp`, natives in `Bars.cpp`, contract
+  `Source/Scripts/slw_barcore.psc`): icons, seats, per-widget cache and the
+  layout geometry (a port of iWant Widgets' drawLine / drawCircle /
+  drawOrbit). It owns no widgets and saves nothing: it is emptied on
+  `kPreLoadGame` / `kNewGame` and by `Reset`. It hands out widget calls as
+  Int quintuples (`TakeOps`); icon ids are never reused within a session.
+- **`slw_bars.psc`** (script on the modules quest 0x801, property
+  `slw_config.bars`, added with `tools/esp/SlwEsp`): keeps the bar settings in
+  the save (20 bars: 4 player + 2 per NPC slot for 8 slots), finds iWant
+  Widgets (reset event, 1.35's ping, or form 0x800 of `iWant Widgets.esl`),
+  loads widgets and runs `pump()`, the one thread that applies the engine's
+  calls (`_pumping` / `_pumpAgain`, ended by `_gen` on a load). It keeps iWant
+  Status Bars' function names, so modules call it as they called iWant; the
+  parameter type everywhere is `slw_bars`.
+- **Session**: every game load `slw_system_alias` calls `bars.gameLoad()`;
+  once the widgets are found `slw_bars._startSession` resets the engine,
+  pushes bars, spacing and pins, and calls `slw_widget_controller.onBarsReady`,
+  which forgets the label and meter ids at once and (after 1 s, newest call
+  only) owes the build to `_updatePass` (`_sessionOwed` -> `_buildSession`:
+  modules reset, EVERY icon reloaded). Never build on the event thread: it
+  ran beside the pass and both migrated (nefaram's log, 2026-12-22).
+  Nothing about icons survives a load, so `ICONS_VERSION` no longer matters.
+- **iWant's reset can beat `gameLoad()`**: SKSE keeps mod event registrations
+  in the co-save, so from the second 4.0.0 load on the session may already
+  run when the load handler gets there. `gameLoad` keeps it when the engine
+  has a bar 0 (`_engineFilled`; the DLL empties the engine on `kPreLoadGame`).
+  `startUpdates` keeps `_sessionOwed` then too. An NPC slot's icon is loaded straight into its bars
+  (`loadIconInBar`); `_reconcileNpcBars` runs on reloads only.
+- **Icon moves stick** now: `MoveIcon` records a pin (name -> bar, seat),
+  `slw_bars._pins` keeps the string in the save.
+- **Bar options** iWant's MCM held (auto-hide + seconds, skip hidden, hotkey
+  toggle / hold) are on the Positions page: layout keys `o0..o3`, bridge
+  `SetBarAutoHide` / `SetBarSkipHidden` / `SetBarHotkey`.
+- **Migration** (`slw_interface_iwantbars.migrate`, the only script naming
+  `iWant_Status_Bars`): a save from before 4.0.0 with iWant Status Bars still
+  installed gets its player bar layout copied and SL Widgets' icons released
+  from iWant, once (`_iwantMigrated`, set at once on a new install). From
+  `_updatePass` only, after iWant has been ready for `IWANT_SETTLE_S` (its
+  two resets can overlap). The bars take exactly iWant's place, also when
+  other mods still use iWant Status Bars: the user's call.
+- **8 follower slots** (`getSlotCount()` 9): slots 1-3 keep their saved
+  properties (`npc1..3`, label ids, custom labels, label offsets); slots 4-8
+  live in arrays indexed by slot (`slw_config._npcMore*`,
+  `slw_widget_controller._labelOffX/Y`), and every per-slot array a 3.x save
+  holds at length 4 is widened on use (Length checks, `ResizeBoolArray`).
+  `_placeNpcSlot` stacks them upward from the anchor and starts another
+  column (left, or right near the left edge) for slots that would leave the
+  stage at the top (`NPC_TOP_Y`); at the defaults that is slots 7 and 8.
+- **Widget ids**: an id from before a stage reset may be another mod's now, so
+  never destroy one after `_gen` moved. `Engine::SetIconWidget` destroys the
+  widget of an icon removed mid-load, but not in an empty engine.
+- **Still open**: the MCM Maintenance lines, docs and descriptions, the
+  translations of the new Positions rows.
+- The ppj imports `build\SlaveTatsSE-1.3.9` (BF NG 3.6.13's `FWController`
+  calls `SlaveTats.compile_cache`, which 1.3.0 lacks).
 
 ## iWant Status Bars API requirement
 

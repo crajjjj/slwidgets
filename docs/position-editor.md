@@ -78,12 +78,24 @@ The game freezes while the menu is open, but the widgets keep updating, so a cha
 
 ## Meters
 
-Bars rather than status icons: one stack of iWant Widgets meters, for the player only, each with an icon to its left. See [Supported Mods](supported-mods.md#meter-stack). The stack's place and size are on the [Positions](#positions) page.
+Bars rather than status icons: one stack of iWant Widgets meters, for the player only, each with an icon beside it. See [Supported Mods](supported-mods.md#meter-stack). The stack's place and size are on the [Positions](#positions) page.
 
 | Setting | Default | Description |
 |---------|---------|-------------|
+| **Meter Style** | Standard bars | How the whole stack is drawn, see below. After a change all meters show for half a minute once the menu closes |
+| **Upright Bars** | Off | Stands the bars up side by side, see below. Greyed out for tubes, rings and numbers |
 | **Always Show Meters** | Off | On: every meter stays on screen. Off: a meter appears when its value moves by 5 points or more, or its icon changes stage, and fades out again after the time below. The willpower meter keeps its own rule either way: up during a scene, while willpower is below 100 |
 | **Fade Out After** | 10 | Seconds a meter stays up after a change (2-120). Greyed out while meters are always shown |
+
+*Since 4.0.* Besides the standard bars there are seven more styles:
+
+![Slim, segmented, labeled and panel bars, upright tubes, rings and numbers](assets/meter-styles.png)
+
+Bars, rings and numbers stack from top to bottom; tubes stand side by side. Rings fill in steps of 5%. Labeled bars have the meter's name and number above them, and when a value drops, a pale trail marks for a moment where it was. Panel bars stand in a dark box with the name and percentage; the tip of the bar turns yellow from 25%, orange from 50% and red from 75%, and from 90% on the frame flashes at every change. For willpower it is the other way round: red means it is nearly gone. The names on both are in English. The icon of a custom pack shows beside the bars and the numbers; tubes and rings use symbols of their own.
+
+**Upright Bars** turns any of the bar styles, the standard one too: the bars stand side by side, fill from the bottom and have their icons under them. Names and numbers then read from bottom to top. An upright stack is taller, so if its icons leave the screen, move it up on the [Positions](#positions) page.
+
+![The five bar styles standing upright](assets/meter-styles-upright.png)
 
 One switch per meter, grouped by mod, in the order they stack; a switch is greyed out while its mod is not installed. All are off by default:
 

@@ -29,10 +29,10 @@ Bool Function isInterfaceActive()
 EndFunction
 
 Function _ensurePrvArrays()
-	If !baby_state_prv
+	If !baby_state_prv || baby_state_prv.Length < getSlotCount()
 		baby_state_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
-	If !baby_loaded
+	If !baby_loaded || baby_loaded.Length < getSlotCount()
 		baby_loaded = Utility.CreateBoolArray(getSlotCount(), false)
 	EndIf
 EndFunction
@@ -58,21 +58,21 @@ Bool Function _on(Int slot)
 	Return isInterfaceActive() && config.isOnForSlot(config.module_baby_health, slot, config.MOD_BABY)
 EndFunction
 
-Function _release(iWant_Status_Bars iBars, Int slot)
+Function _release(slw_bars iBars, Int slot)
 	baby_loaded[slot] = false
 	baby_state_prv[slot] = EMPTY
 	iBars.releaseIcon(slwGetModName(), getIconNameForSlot(BABY_STATE, slot))
 EndFunction
 
 ;override
-Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	_release(iBars, slot)
 	; loaded on the first status update that finds a pregnancy
 EndEvent
 
 ;override
-Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	If !target || !_on(slot)
 		_release(iBars, slot)
@@ -80,7 +80,7 @@ Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	If !target || !_on(slot)
 		Return
@@ -119,7 +119,7 @@ Int Function getBabyHealthFor(Actor target)
 	Return clampInt(StorageUtil.GetFloatValue(target, "FW.UnbornHealth", 100.0) as Int, 0, 100)
 EndFunction
 
-Function _loadBabyIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadBabyIcon(slw_bars iBars, Int slot)
 	String[] d = StringUtil.Split("Healthy,Strong,Stable,Fine,Weak,At Risk,Critical,Failing,Miscarrying", ",")
 	loadStageIcon(config, iBars, BABY_STATE, slot, iconbasepath + "babyhealth/baby", d)
 EndFunction

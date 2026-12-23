@@ -86,16 +86,16 @@ Bool Function isInterfaceActive()
 EndFunction
 
 Function _ensurePrvArrays()
-	If !dirt_state_prv
+	If !dirt_state_prv || dirt_state_prv.Length < getSlotCount()
 		dirt_state_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
-	If !wet_state_prv
+	If !wet_state_prv || wet_state_prv.Length < getSlotCount()
 		wet_state_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
-	If !blood_state_prv
+	If !blood_state_prv || blood_state_prv.Length < getSlotCount()
 		blood_state_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
-	If !wound_state_prv
+	If !wound_state_prv || wound_state_prv.Length < getSlotCount()
 		wound_state_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
 EndFunction
@@ -223,7 +223,7 @@ Bool Function _woundsOn(Int slot)
 EndFunction
 
 ;override
-Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	dirt_state_prv[slot] = EMPTY
 	wet_state_prv[slot] = EMPTY
@@ -251,7 +251,7 @@ Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	If target && _dirtOn(slot)
 		_loadDirtIcon(iBars, slot)
@@ -280,7 +280,7 @@ Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	If !target
 		Return
@@ -473,23 +473,23 @@ Int Function getWoundCount(Actor target)
 	Return n
 EndFunction
 
-Function _loadDirtIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadDirtIcon(slw_bars iBars, Int slot)
 	String[] d = StringUtil.Split("Clean,Fresh,Dusty,Slightly Dirty,Dirty,Grimy,Very Dirty,Filthy,Reeking", ",")
 	loadStageIcon(config, iBars, DIRT_STATE, slot, iconbasepath + "dirt/dirt", d)
 EndFunction
 
-Function _loadWetIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadWetIcon(slw_bars iBars, Int slot)
 	String[] d = StringUtil.Split("Dry,Damp,Sweaty,Moist,Wet,Very Wet,Soaked,Drenched,Dripping", ",")
 	loadStageIcon(config, iBars, WET_STATE, slot, iconbasepath + "wet/wet", d)
 EndFunction
 
-Function _loadBloodIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadBloodIcon(slw_bars iBars, Int slot)
 	; Just Blood's own effect names
 	String[] d = StringUtil.Split("Clean,Bloodstains,Large Bloodstains,Quite Bloody,Covered in Blood", ",")
 	loadStageIcon(config, iBars, BLOOD_STATE, slot, iconbasepath + "blood/blood", d)
 EndFunction
 
-Function _loadWoundIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadWoundIcon(slw_bars iBars, Int slot)
 	String[] d = StringUtil.Split("No Wounds,One Wound,Two Wounds,Three Wounds,Four or More Wounds", ",")
 	loadStageIcon(config, iBars, WOUND_STATE, slot, woundbasepath, d)
 EndFunction

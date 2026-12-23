@@ -32,10 +32,10 @@ Bool Function isInterfaceActive()
 EndFunction
 
 Function _ensurePrvArrays()
-	If !milk_state_prv
+	If !milk_state_prv || milk_state_prv.Length < getSlotCount()
 		milk_state_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
-	If !lactacid_state_prv
+	If !lactacid_state_prv || lactacid_state_prv.Length < getSlotCount()
 		lactacid_state_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
 EndFunction
@@ -112,7 +112,7 @@ Event OnMALReturnPlayerMilkLimit(Float value)
 EndEvent
 
 ;override
-Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	milk_state_prv[slot] = EMPTY
 	lactacid_state_prv[slot] = EMPTY
@@ -136,7 +136,7 @@ Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	String milkName = getIconNameForSlot(MILK_STATE, slot)
 	String lactName = getIconNameForSlot(LACTACID_STATE, slot)
@@ -155,7 +155,7 @@ Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	if !target
 		return
@@ -229,7 +229,7 @@ Int Function getLactacidLevel(Actor a)
 EndFunction
 
 
-Function _loadMilkIcons(iWant_Status_Bars iBars, Int slot)
+Function _loadMilkIcons(slw_bars iBars, Int slot)
 	String[] s = new String[9]
 	String[] d = new String[9]
 	Int[] r = new Int[9]
@@ -307,7 +307,7 @@ Function _loadMilkIcons(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(MILK_STATE, slot), d, s, r, g, b, a, slot)
 EndFunction
 
-Function _loadLactacidIcons(iWant_Status_Bars iBars, Int slot)
+Function _loadLactacidIcons(slw_bars iBars, Int slot)
 	String[] s = new String[9]
 	String[] d = new String[9]
 	Int[] r = new Int[9]

@@ -1,8 +1,10 @@
 #include "PositionsPage.h"
 
 #include "Bridge.h"
+#include "KeyCapture.h"
 #include "Layout.h"
 #include "PageCommon.h"
+#include "Translations.h"
 
 // Render runs inside the framework's callback for the page, on its render
 // thread; OnMenuClosed and OnVmReset come from the game thread. g_lock keeps
@@ -45,10 +47,40 @@ namespace Positions
 		bool          g_confirmReset = false;
 		bool          g_loggedFault = false;
 
-		std::array<std::array<Row, 3>, Layout::kBars> g_barRows;  // x, y, size
+		std::array<std::array<Row, 4>, Layout::kBars> g_barRows;  // x, y, size, auto-hide seconds
 		std::array<Row, 3>                            g_npcRows;  // x, y, spacing
 		std::array<Row, 3>                            g_metersRows;  // x, y, scale
-		Row                                           g_spacingRow;  // iWant's icon step
+		Row                                           g_spacingRow;  // the icon step
+
+		// The bar options' texts, in the game's language; read once, on the first frame
+		struct Labels
+		{
+			bool        loaded = false;
+			std::string autoHide, autoHideInfo, seconds;
+			std::string skipHidden, skipHiddenInfo;
+			std::string hotkey, hotkeyInfo;
+			std::string keyMode, keyModeInfo;
+			std::array<std::string, Layout::kKeyModes> modes;
+		};
+		Labels g_labels;
+
+		void LoadLabels()
+		{
+			if (g_labels.loaded) {
+				return;
+			}
+			g_labels.loaded = true;
+			g_labels.autoHide = Translations::Get("$SLW_Bar_AutoHide");
+			g_labels.autoHideInfo = Translations::Get("$SLW_Bar_AutoHide_Info");
+			g_labels.seconds = Translations::Get("$SLW_Bar_AutoHide_Seconds");
+			g_labels.skipHidden = Translations::Get("$SLW_Bar_SkipHidden");
+			g_labels.skipHiddenInfo = Translations::Get("$SLW_Bar_SkipHidden_Info");
+			g_labels.hotkey = Translations::Get("$SLW_Bar_Hotkey");
+			g_labels.hotkeyInfo = Translations::Get("$SLW_Bar_Hotkey_Info");
+			g_labels.keyMode = Translations::Get("$SLW_Bar_KeyMode");
+			g_labels.keyModeInfo = Translations::Get("$SLW_Bar_KeyMode_Info");
+			g_labels.modes = { Translations::Get("$SLW_Bar_KeyMode_Off"), Translations::Get("$SLW_Bar_KeyMode_Toggle"), Translations::Get("$SLW_Bar_KeyMode_Hold") };
+		}
 
 		// After a read nothing is owed: every slider's last written value is the one shown
 		void SyncRows()
@@ -59,6 +91,7 @@ namespace Positions
 				rows[0].pushed = b.x;
 				rows[1].pushed = b.y;
 				rows[2].pushed = b.size;
+				rows[3].pushed = b.autoHideSeconds;
 			}
 			g_npcRows[0].pushed = g_model.npc.x;
 			g_npcRows[1].pushed = g_model.npc.y;
@@ -254,15 +287,14 @@ namespace Positions
 			}
 		}
 
-		// iWant's icon step: one value for every line bar, every mod's. It is iWant's
-		// own state, saved with its script, like the bars' positions.
+		// The icon step: one value for every line bar
 		void DrawSpacing(double a_now)
 		{
 			auto&               spacing = g_model.iconSpacing;
 			PageCommon::IdScope id{ 300 };
 			Ui::TextUnformatted("Icon spacing");
 			if (spacing == 0) {
-				Colored(kHint, "This iWant Status Bars build keeps its icon step where SL Widgets cannot reach it.");
+				Colored(kHint, "The status bars are not up yet: Refresh once the icons show.");
 				return;
 			}
 			if (Slider("Spacing %", spacing, Layout::kMinIconSpacing, Layout::kMaxIconSpacing, g_spacingRow, false, a_now)) {
@@ -271,15 +303,92 @@ namespace Positions
 			Ui::SameLine();
 			{
 				PageCommon::DisabledScope same{ spacing == Layout::kDefaultIconSpacing };
-				if (Ui::SmallButton("iWant default")) {
+				if (Ui::SmallButton("Default")) {
 					spacing = Layout::kDefaultIconSpacing;
 					g_spacingRow.pushed = spacing;
 					Bridge::SetIconSpacing(spacing);
 					g_page.ConfirmAt(a_now + kConfirmAfter);
 				}
 			}
-			Colored(kHint, "From one icon to the next, in % of the icon size: 150 is iWant's own, 100 puts the icons edge to edge.");
-			Colored(kHint, "It is iWant's one value for every line bar, every mod's and the NPC bars too. Circles and half circles keep their shape.");
+			Colored(kHint, "From one icon to the next, in % of the icon size: 150 is the default, 100 puts the icons edge to edge.");
+			Colored(kHint, "One value for every line bar, the NPC bars too. Circles and half circles keep their shape.");
+		}
+
+		// The options iWant Status Bars' own MCM used to hold, one set per player bar
+		void DrawOptions(int a_bar, double a_now)
+		{
+			auto& b = g_model.bars[static_cast<std::size_t>(a_bar)];
+			if (!b.hasOptions) {
+				return;  // scripts from before 4.0.0
+			}
+			auto&       rows = g_barRows[static_cast<std::size_t>(a_bar)];
+			const auto& l = g_labels;
+
+			if (Ui::Checkbox(l.autoHide.c_str(), &b.autoHide)) {
+				Bridge::SetBarAutoHide(a_bar, b.autoHide, b.autoHideSeconds);
+				g_page.ConfirmAt(a_now + kConfirmAfter);
+			}
+			PageCommon::Tooltip(l.autoHideInfo);
+			if (b.autoHide) {
+				Ui::SameLine();
+				if (Slider(l.seconds.c_str(), b.autoHideSeconds, Layout::kMinAutoHideSeconds, Layout::kMaxAutoHideSeconds, rows[3], false, a_now)) {
+					Bridge::SetBarAutoHide(a_bar, true, b.autoHideSeconds);
+				}
+			}
+
+			if (Ui::Checkbox(l.skipHidden.c_str(), &b.skipHidden)) {
+				Bridge::SetBarSkipHidden(a_bar, b.skipHidden);
+				g_page.ConfirmAt(a_now + kConfirmAfter);
+			}
+			PageCommon::Tooltip(l.skipHiddenInfo);
+
+			// the key and its mode travel together: the script takes them as one setting
+			bool              keyChanged = false;
+			const std::string owner = std::format("positions.bar{}", a_bar);
+			if (const int code = KeyCapture::Take(owner); code != KeyCapture::kNone) {
+				b.hotkey = code;
+				keyChanged = true;
+			}
+			Ui::TextUnformatted(std::format("{}: {}", l.hotkey, KeyCapture::KeyName(b.hotkey)).c_str());
+			PageCommon::Tooltip(l.hotkeyInfo);
+			Ui::SameLine(0.0f, -1.0f);
+			if (KeyCapture::Armed(owner)) {
+				Colored(PageCommon::kOk, "press a key...");
+				Ui::SameLine(0.0f, -1.0f);
+				if (Ui::SmallButton("Cancel")) {
+					KeyCapture::Cancel();
+				}
+			} else {
+				if (Ui::SmallButton("Set")) {
+					KeyCapture::Arm(owner);
+				}
+				Ui::SameLine(0.0f, -1.0f);
+				PageCommon::DisabledScope none{ b.hotkey < 0 };
+				if (Ui::SmallButton("Clear")) {
+					b.hotkey = -1;
+					keyChanged = true;
+				}
+			}
+
+			// a mode this DLL does not know selects none, so every option can be picked
+			const int   shown = b.keyMode >= 0 && b.keyMode < Layout::kKeyModes ? b.keyMode : -1;
+			const char* preview = shown < 0 ? "" : l.modes[static_cast<std::size_t>(shown)].c_str();
+			Ui::SetNextItemWidth(Ui::GetFontSize() * 9.0f);
+			if (Ui::BeginCombo(l.keyMode.c_str(), preview, 0)) {
+				for (int i = 0; i < Layout::kKeyModes; ++i) {
+					if (Ui::Selectable(l.modes[static_cast<std::size_t>(i)].c_str(), i == shown, 0, { 0.0f, 0.0f }) && i != b.keyMode) {
+						b.keyMode = i;
+						keyChanged = true;
+					}
+				}
+				Ui::EndCombo();
+			}
+			PageCommon::Tooltip(l.keyModeInfo);
+
+			if (keyChanged) {
+				Bridge::SetBarHotkey(a_bar, b.hotkey, b.keyMode);
+				g_page.ConfirmAt(a_now + kConfirmAfter);
+			}
 		}
 
 		void DrawBars(double a_now)
@@ -308,6 +417,7 @@ namespace Positions
 				if (Orientation(b.type, a_now)) {
 					Bridge::SetBarType(bar, b.type);
 				}
+				DrawOptions(bar, a_now);
 				DrawIcons(bar, move);
 				Ui::Spacing();
 			}
@@ -321,12 +431,18 @@ namespace Positions
 			auto& npc = g_model.npc;
 			PageCommon::IdScope id{ 100 };
 			Ui::TextUnformatted("NPC slots");
+			// the tracked ones only, four to a line: eight slots do not fit on one
 			std::string who;
+			int         listed = 0;
 			for (int slot = 1; slot <= Layout::kNpcSlots; ++slot) {
 				const auto& name = npc.names[static_cast<std::size_t>(slot - 1)];
-				who += std::format("{}NPC {}: {}", slot > 1 ? "   " : "", slot, name.empty() ? "empty" : name);
+				if (name.empty()) {
+					continue;
+				}
+				who += std::format("{}NPC {}: {}", listed == 0 ? "" : listed % 4 == 0 ? "\n" : "   ", slot, name);
+				++listed;
 			}
-			Colored(kHint, who.c_str());
+			Colored(kHint, listed > 0 ? who.c_str() : "No NPC tracked: every slot is empty.");
 			bool pos = Slider("X", npc.x, Layout::kMinX, Layout::kMaxX, g_npcRows[0], false, a_now);
 			Ui::SameLine();
 			pos = Slider("Y", npc.y, Layout::kMinY, Layout::kMaxY, g_npcRows[1], false, a_now) || pos;
@@ -386,6 +502,10 @@ namespace Positions
 					Bridge::SetBarSize(bar, b.size);
 					rows[2].pushed = b.size;
 				}
+				if (b.hasOptions && Owed(rows[3], b.autoHideSeconds)) {
+					Bridge::SetBarAutoHide(bar, b.autoHide, b.autoHideSeconds);
+					rows[3].pushed = b.autoHideSeconds;
+				}
 			}
 			const auto& npc = g_model.npc;
 			if (Owed(g_npcRows[0], npc.x) || Owed(g_npcRows[1], npc.y)) {
@@ -429,6 +549,7 @@ namespace Positions
 		try {
 			std::scoped_lock lock{ g_lock };
 			const double     now = Ui::GetTime();
+			LoadLabels();
 			if (g_page.BeginFrame(now)) {
 				g_iconsWanted = false;  // a list left open is read again
 				g_iconsHave = false;
@@ -457,7 +578,7 @@ namespace Positions
 			}
 
 			Colored(kHint, "Values are iWant's 1280 x 720 stage units, written into the game at once: the icons move while this menu is open.");
-			Colored(kHint, "X and Y of a bar follow the slider. Size, orientation, icon spacing, the NPC cluster and the meters apply when the slider is released.");
+			Colored(kHint, "X and Y of a bar follow the slider. Size, orientation, the auto-hide seconds, icon spacing, the NPC cluster and the meters apply when the slider is released.");
 
 			ServeIcons(now);
 			g_iconsOpen = false;

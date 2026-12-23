@@ -42,19 +42,19 @@ Function initInterface()
 EndFunction
 
 ;override
-Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_releaseParasiteIcons(iBars, slot)
 EndEvent
 
 ;override
-Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	If !target || !config.isOnForSlot(config.module_parasites_enabled, slot, config.MOD_SLP) || !isInterfaceActive()
 		_releaseParasiteIcons(iBars, slot)
 	EndIf
 EndEvent
 
 ;override
-Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	if !target
 		return
 	endif
@@ -63,14 +63,14 @@ Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
 	endIf
 EndEvent
 
-Function _releaseParasiteIcons(iWant_Status_Bars iBars, Int slot)
+Function _releaseParasiteIcons(slw_bars iBars, Int slot)
 	iBars.releaseIcon(slwGetModName(), getIconNameForSlot(Parasites_SpiderEggs, slot))
 	iBars.releaseIcon(slwGetModName(), getIconNameForSlot(Parasites_ChaurusWorm, slot))
 	iBars.releaseIcon(slwGetModName(), getIconNameForSlot(Parasites_ChaurusWormVag, slot))
 EndFunction
 
 ;Parasites
- Function _reloadParasiteIcons(iWant_Status_Bars iBars, Actor target, Int slot)
+ Function _reloadParasiteIcons(slw_bars iBars, Actor target, Int slot)
 	if isInfectedBySLP(slp, target,"SpiderEgg")
 		_loadSpiderIcon(iBars, slot)
 	Else
@@ -90,7 +90,7 @@ EndFunction
 	endif
 EndFunction
 
-Function _loadSpiderIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadSpiderIcon(slw_bars iBars, Int slot)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]
@@ -111,7 +111,7 @@ Function _loadSpiderIcon(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(Parasites_SpiderEggs, slot), d, s, r, g, b, a, slot)
 EndFunction	
 
-Function _loadChaurusWormVagIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadChaurusWormVagIcon(slw_bars iBars, Int slot)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]
@@ -132,7 +132,7 @@ Function _loadChaurusWormVagIcon(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(Parasites_ChaurusWormVag, slot), d, s, r, g, b, a, slot)
 EndFunction	
 
-Function _loadChaurusWormIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadChaurusWormIcon(slw_bars iBars, Int slot)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]

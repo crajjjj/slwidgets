@@ -25,6 +25,8 @@ var modules = new[]
     ("slw_module_baby", "module_baby"),
     ("slw_module_stress", "module_stress"),
     ("slw_module_health", "module_health"),
+    // 4.0.0: the status bars themselves, same shape as a module
+    ("slw_bars", "bars"),
 };
 
 if (args.Length < 1)

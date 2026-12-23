@@ -314,31 +314,31 @@ Bool Function isInterfaceActive()
 EndFunction
 
 Function _ensurePrvArrays()
-	If !gems_state_prv
+	If !gems_state_prv || gems_state_prv.Length < getSlotCount()
 		gems_state_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
-	If !GemPrePercent
+	If !GemPrePercent || GemPrePercent.Length < getSlotCount()
 		GemPrePercent = Utility.CreateFloatArray(getSlotCount(), 0.0)
 	EndIf
-	If !_fm3_actorIndex_prv
+	If !_fm3_actorIndex_prv || _fm3_actorIndex_prv.Length < getSlotCount()
 		_fm3_actorIndex_prv = Utility.CreateIntArray(getSlotCount(), FM3_EMPTY)
 	EndIf
-	If !_fm3t_rank_prv
+	If !_fm3t_rank_prv || _fm3t_rank_prv.Length < getSlotCount()
 		_fm3t_rank_prv = Utility.CreateIntArray(getSlotCount(), FM3T_EMPTY)
 	EndIf
-	If !_fmr_rank_prv
+	If !_fmr_rank_prv || _fmr_rank_prv.Length < getSlotCount()
 		_fmr_rank_prv = Utility.CreateIntArray(getSlotCount(), FMR_EMPTY)
 	EndIf
-	If !_bf_state_prv
+	If !_bf_state_prv || _bf_state_prv.Length < getSlotCount()
 		_bf_state_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
-	If !_hp_rank_prv
+	If !_hp_rank_prv || _hp_rank_prv.Length < getSlotCount()
 		_hp_rank_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
 	EndIf
-	If !_pass_want
+	If !_pass_want || _pass_want.Length < getSlotCount()
 		_pass_want = Utility.CreateIntArray(getSlotCount(), 0)
 	EndIf
-	If !_shared_shown
+	If !_shared_shown || _shared_shown.Length < getSlotCount()
 		_shared_shown = Utility.CreateIntArray(getSlotCount(), 255)
 	EndIf
 EndFunction
@@ -373,13 +373,13 @@ Function resetInterface()
 EndFunction
 
 ;override
-Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	_releasePregnancyIcons(iBars, slot)
 EndEvent
 
 ;override
-Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	If !target || !config.isOnForSlot(config.module_pregnancy_enabled, slot, config.MOD_PREG) || !isInterfaceActive()
 		_releasePregnancyIcons(iBars, slot)
@@ -389,7 +389,7 @@ Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	if !target
 		return
@@ -407,7 +407,7 @@ Event OnEstrusUnifiedPregnancyChanged(Actor target, Int pregnancyType)
 	EndIf
 EndEvent
 
-Function _releasePregnancyIcons(iWant_Status_Bars iBars, Int slot)
+Function _releasePregnancyIcons(slw_bars iBars, Int slot)
 	iBars.releaseIcon(slwGetModName(), getIconNameForSlot(Pregnancy_Basic, slot))
 	iBars.releaseIcon(slwGetModName(), getIconNameForSlot(Pregnancy_CumInflation, slot))
 	iBars.releaseIcon(slwGetModName(), getIconNameForSlot(Pregnancy_Ovulation, slot))
@@ -424,7 +424,7 @@ Function _releasePregnancyIcons(iWant_Status_Bars iBars, Int slot)
 EndFunction
 
 
- Function _reloadPregnancyIcons(iWant_Status_Bars iBars, Actor target, Int slot)
+ Function _reloadPregnancyIcons(slw_bars iBars, Actor target, Int slot)
 	; The icons more than one mod can drive are collected and applied once at
 	; the end. A handler that loaded and released them itself let a mod
 	; reading "not pregnant" drop an icon a later handler then loaded again,
@@ -519,7 +519,7 @@ EndFunction
 ; $FW_MENU_INFO_StateName21	Pregnant by chaurus
 int[] _bf_state_prv
 
-Function handleBeeingFemale(iWant_Status_Bars iBars, Actor target, Int slot)
+Function handleBeeingFemale(slw_bars iBars, Actor target, Int slot)
 	int st = StorageUtil.GetIntValue(target, "FW.CurrentState", 0)
 	bool isCumInside = slw_interface_bf.HasRelevantSperm(fwControllerQuest, target)
 	if st != _bf_state_prv[slot]
@@ -570,7 +570,7 @@ Function handleBeeingFemale(iWant_Status_Bars iBars, Actor target, Int slot)
 EndFunction
 int[] _fm3_actorIndex_prv
 
-Function handleFertilityMode3(iWant_Status_Bars iBars, Actor target, Int slot)
+Function handleFertilityMode3(slw_bars iBars, Actor target, Int slot)
 	int actorIndex = getFMActorIndex(_FMStorage, target)
 	if actorIndex != _fm3_actorIndex_prv[slot]
 		if actorIndex == -1
@@ -622,7 +622,7 @@ int[] _fm3t_rank_prv
 ;   not tracked        -> not in the faction (GetFactionRank returns -1)
 ; Trimester length is always PregnancyDuration / 3, so the percent splits into
 ; trimesters at thirds. Full term (state 20, percent >= 100) stays on trimester 3.
-Function handleFM3Tweaks(iWant_Status_Bars iBars, Actor target, Int slot)
+Function handleFM3Tweaks(slw_bars iBars, Actor target, Int slot)
 	int rank = target.GetFactionRank(_FM3TweaksTrackedFaction)
 	if rank != _fm3t_rank_prv[slot]
 		WriteLog("ModulePregnancy: FM3Tweaks faction rank changed " + _fm3t_rank_prv[slot] + " -> " + rank)
@@ -667,7 +667,7 @@ int[] _fmr_rank_prv
 ; phases show nothing.
 ; Only the faction is read -- the fork's storage script is never touched, so
 ; its property-type drift across FMR releases cannot error here.
-Function handleFMReloaded(iWant_Status_Bars iBars, Actor target, Int slot)
+Function handleFMReloaded(slw_bars iBars, Actor target, Int slot)
 	int rank = target.GetFactionRank(_FMReloadedFaction)
 	if rank != _fmr_rank_prv[slot]
 		WriteLog("ModulePregnancy: FM Reloaded faction rank changed " + _fmr_rank_prv[slot] + " -> " + rank)
@@ -698,7 +698,7 @@ Function handleFMReloaded(iWant_Status_Bars iBars, Actor target, Int slot)
 	endif
 EndFunction
 
-Function handleSGO4(iWant_Status_Bars iBars, Actor target, Int slot)
+Function handleSGO4(slw_bars iBars, Actor target, Int slot)
 	int gems_state_curr = gotGems(_sgo4_db, target)
 	Float GemTotalPercent = gotGemTotalPercent(_sgo4_db, target)
 	GemTotalPercent = ((GemTotalPercent*100.0) as Int) /100.0
@@ -746,7 +746,7 @@ int[] _hp_rank_prv
 
 ;Hentai pregnancy LE/SE
 	;You can check pregnancy through "HentaiPregnantFaction" its ranks are: 1- actor is cuminflated 2- actor is cuminflated and will be pregnant 3- actor is pregnant
-Function handleHentaiPregnancy(iWant_Status_Bars iBars, Actor target, Int slot)
+Function handleHentaiPregnancy(slw_bars iBars, Actor target, Int slot)
 	int _HentaiPregnantFactionRank = target.GetFactionRank(_HentaiPregnantFaction)
 	if _HentaiPregnantFactionRank != _hp_rank_prv[slot]
 		WriteLog("ModulePregnancy: HP faction rank changed " + _hp_rank_prv[slot] + " -> " + _HentaiPregnantFactionRank)
@@ -818,7 +818,7 @@ EndFunction
 ; handlers always did, so an icon dropped elsewhere comes back) and released
 ; once no mod does. A release only follows a pass that left the icon loaded,
 ; or a save where that is not known
-Function _applySharedIcons(iWant_Status_Bars iBars, Int slot)
+Function _applySharedIcons(slw_bars iBars, Int slot)
 	Int want = _pass_want[slot]
 	Int shown = _shared_shown[slot]
 	If want != shown
@@ -868,7 +868,7 @@ Function _applySharedIcons(iWant_Status_Bars iBars, Int slot)
 	_shared_shown[slot] = want
 EndFunction
 
-Function _loadBasicIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadBasicIcon(slw_bars iBars, Int slot)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]
@@ -889,7 +889,7 @@ Function _loadBasicIcon(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(Pregnancy_Basic, slot), d, s, r, g, b, a, slot)
 EndFunction
 
-Function _loadTrimester1Icon(iWant_Status_Bars iBars, Int slot)
+Function _loadTrimester1Icon(slw_bars iBars, Int slot)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]
@@ -909,7 +909,7 @@ Function _loadTrimester1Icon(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(Pregnancy_Trimester1, slot), d, s, r, g, b, a, slot)
 EndFunction	
 
-Function _loadTrimester2Icon(iWant_Status_Bars iBars, Int slot)
+Function _loadTrimester2Icon(slw_bars iBars, Int slot)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]
@@ -929,7 +929,7 @@ Function _loadTrimester2Icon(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(Pregnancy_Trimester2, slot), d, s, r, g, b, a, slot)
 EndFunction
 
-Function _loadTrimester3Icon(iWant_Status_Bars iBars, Int slot)
+Function _loadTrimester3Icon(slw_bars iBars, Int slot)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]
@@ -949,7 +949,7 @@ Function _loadTrimester3Icon(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(Pregnancy_Trimester3, slot), d, s, r, g, b, a, slot)
 EndFunction	
 
-Function _loadEggsIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadEggsIcon(slw_bars iBars, Int slot)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]
@@ -969,7 +969,7 @@ Function _loadEggsIcon(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(Pregnancy_Eggs, slot), d, s, r, g, b, a, slot)
 EndFunction	
 
-Function _loadFetusIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadFetusIcon(slw_bars iBars, Int slot)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]
@@ -990,7 +990,7 @@ Function _loadFetusIcon(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(Pregnancy_Fetus, slot), d, s, r, g, b, a, slot)
 EndFunction	
 
-Function _loadChaurusEggsIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadChaurusEggsIcon(slw_bars iBars, Int slot)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]
@@ -1010,7 +1010,7 @@ Function _loadChaurusEggsIcon(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(Pregnancy_Chaurus_Eggs, slot), d, s, r, g, b, a, slot)
 EndFunction	
 
-Function _loadSpiderEggsIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadSpiderEggsIcon(slw_bars iBars, Int slot)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]
@@ -1030,7 +1030,7 @@ Function _loadSpiderEggsIcon(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(Pregnancy_Spider_Eggs, slot), d, s, r, g, b, a, slot)
 EndFunction	
 
-Function _loadSphereIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadSphereIcon(slw_bars iBars, Int slot)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]
@@ -1050,7 +1050,7 @@ Function _loadSphereIcon(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(Pregnancy_Dwemer_Spheres, slot), d, s, r, g, b, a, slot)
 EndFunction	
 
-Function _loadCumInflationIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadCumInflationIcon(slw_bars iBars, Int slot)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]
@@ -1076,7 +1076,7 @@ Function _loadCumInflationIcon(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(Pregnancy_CumInflation, slot), d, s, r, g, b, a, slot)
 EndFunction	
 
-Function _loadOvulationIcon(iWant_Status_Bars iBars, Int slot)
+Function _loadOvulationIcon(slw_bars iBars, Int slot)
 	String[] s = new String[1]
 	String[] d = new String[1]
 	Int[] r = new Int[1]
@@ -1096,7 +1096,7 @@ Function _loadOvulationIcon(iWant_Status_Bars iBars, Int slot)
 	config.loadIconForSlot(iBars, getIconNameForSlot(Pregnancy_Ovulation, slot), d, s, r, g, b, a, slot)
 EndFunction
 
-Function _loadGemsIcon(iWant_Status_Bars iBars, Int slot, Float GemPercent)
+Function _loadGemsIcon(slw_bars iBars, Int slot, Float GemPercent)
 	String[] s = new String[6]
 	String[] d = new String[6]
 	Int[] r = new Int[6]

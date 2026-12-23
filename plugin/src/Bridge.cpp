@@ -180,6 +180,21 @@ namespace Bridge
 		Call("SetBarType"sv, std::nullopt, a_bar, a_type);
 	}
 
+	void SetBarAutoHide(int a_bar, bool a_on, int a_seconds)
+	{
+		Call("SetBarAutoHide"sv, std::nullopt, a_bar, a_on, a_seconds);
+	}
+
+	void SetBarSkipHidden(int a_bar, bool a_on)
+	{
+		Call("SetBarSkipHidden"sv, std::nullopt, a_bar, a_on);
+	}
+
+	void SetBarHotkey(int a_bar, int a_hotkey, int a_mode)
+	{
+		Call("SetBarHotkey"sv, std::nullopt, a_bar, a_hotkey, a_mode);
+	}
+
 	void SetIconSpacing(int a_percent)
 	{
 		Call("SetIconSpacing"sv, std::nullopt, a_percent);

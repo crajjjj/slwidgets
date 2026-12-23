@@ -66,7 +66,7 @@ Function initInterface()
 EndFunction
 
 ;override
-Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_pubic_prv = EMPTY
 	_armpit_prv = EMPTY
 	iBars.releaseIcon(slwGetModName(), PUBIC_STATE)
@@ -83,7 +83,7 @@ Event onWidgetReload(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	Bool ready = target && isInterfaceActive()
 	If ready && config.isOn(config.module_sph_pubic)
 		_loadPubicIcon(iBars)
@@ -100,7 +100,7 @@ Event onWidgetToggleUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
 EndEvent
 
 ;override
-Event onWidgetStatusUpdate(iWant_Status_Bars iBars, Actor target, Int slot)
+Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	If !target || !isInterfaceActive()
 		Return
 	EndIf
@@ -139,13 +139,13 @@ Function _logFallback()
 	EndIf
 EndFunction
 
-Function _loadPubicIcon(iWant_Status_Bars iBars)
+Function _loadPubicIcon(slw_bars iBars)
 	; SPH's own stage names
 	String[] d = StringUtil.Split("Shaved,Shadow,Stubble,Short,Long,Untamed", ",")
 	loadStageIcon(config, iBars, PUBIC_STATE, 0, iconbasepath + "pubic/pubic", d)
 EndFunction
 
-Function _loadArmpitIcon(iWant_Status_Bars iBars)
+Function _loadArmpitIcon(slw_bars iBars)
 	String[] d = StringUtil.Split("Shaved,Shadow,Stubble,Short,Medium,Long,Very Long", ",")
 	loadStageIcon(config, iBars, ARMPIT_STATE, 0, iconbasepath + "armpit/armpit", d)
 EndFunction
