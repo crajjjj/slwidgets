@@ -65,6 +65,7 @@ The game freezes while the menu is open, but the widgets keep updating, so a cha
 | **Stress / Fear Icon Enabled** | `Stress and Fear.esp` | Stress (9 stages) and phobia count (player only) |
 | **Injuries Icon Enabled** | `BladeAndBlunt.esp` | Injury severity (4 stages, player only) |
 | **Diseases Icon Enabled** | none (`SunHelmDiseases.esp` for stages 2 and 3) | Worst disease stage, shown only while a disease is held (player only) |
+| **Encumbered Icon Enabled** | none | Carried weight, shown only from 90% of the limit on (player only) |
 
 ### Toggle icon groups
 

@@ -144,6 +144,8 @@ Pre-release checklist. Each scenario should be verified in-game or by code inspe
 | 11a.9 | P1 | Stress and Fear | Stress follows `Stress_Total`; fear counts held phobia spells (0..8+) | slw_module_stress |
 | 11a.10 | P1 | Blade and Blunt | Injury icon steps Unhurt / Minor / Major / Critical with the spells the DLL applies | slw_module_health |
 | 11a.11 | P1 | Diseases | No icon while healthy; a vanilla disease (also Sanguinare) shows stage 1 within 20 s; SunHelm Diseases stages 2 / 3 raise it; a cure removes the icon | slw_module_health |
+| 11a.18 | P0 | Encumbered: `player.setav carryweight` to 50% above, then 5% above, then just below the weight the inventory screen shows | No icon with room to spare; from 90% the weight icon at stage 1; over the limit stage 2 (red) at the same moment the game stops you running; gone again after dropping items or with a carry weight potion. Never on an NPC bar | slw_module_health `getEncumberedStage` |
+| 11a.19 | P1 | Update a save from before the icon | Its switch on the Toggles page is on; switched off, saved and loaded it stays off | slw_config `_defaultNewSwitches` |
 | 11a.14 | P1 | SunHelm need switched off in SunHelm's MCM | That need's icon disappears; switched back on, it returns | slw_module_sunhelm |
 | 11a.15 | P0 | No SunHelm installed | No link errors for slw_module_sunhelm in the Papyrus log; the four toggles greyed | slw_module_sunhelm, slw_interface_sunhelm |
 | 11a.16 | P1 | NPC page | All three slots show every option (slots 2 and 3 in the right column) | slw_menu |

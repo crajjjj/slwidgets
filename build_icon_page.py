@@ -138,6 +138,7 @@ stage_row("fear", "stress/fear", "fear", 9, "Fear (Stress and Fear)", "One stage
 stage_row("injury", "health/injury", "injury", 4, "Injuries (Blade and Blunt)", "Unhurt, Minor, Major, Critical.")
 stage_row("wound", "health/wound", "wound", 5, "Wounds (Combat Wound)", "New in 3.4.1. None, then one stage per wound worn up to 4 or more; also per NPC slot.")
 stage_row("disease", "health/disease", "disease", 4, "Diseases", "Shown only while a disease is held: Infected, Worsening, Severe (stages 2 and 3 need SunHelm Diseases).")
+stage_row("encumbered", "health/encumbered", "encumbered", 3, "Encumbered", "New in 4.0. Shown only from 90% of what the player can carry (Nearly Full) and over the limit (Encumbered).")
 
 # ---- Toggle icons ----
 h(2, "Toggle icons")

@@ -406,6 +406,19 @@ Shown only while a disease is held: Infected, Worsening, Severe (stages 2 and 3 
 </div>
 
 
+#### Encumbered
+
+New in 4.0. Shown only from 90% of what the player can carry (Nearly Full) and over the limit (Encumbered).
+
+<div class="icon-grid" markdown>
+
+<figure class="icon-cell"><img src="../assets/icons/encumbered_0.png" alt="encumbered stage 0"><figcaption>0</figcaption></figure>
+<figure class="icon-cell"><img src="../assets/icons/encumbered_1.png" alt="encumbered stage 1"><figcaption>1</figcaption></figure>
+<figure class="icon-cell"><img src="../assets/icons/encumbered_2.png" alt="encumbered stage 2"><figcaption>2</figcaption></figure>
+
+</div>
+
+
 ## Toggle icons
 
 

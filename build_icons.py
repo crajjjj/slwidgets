@@ -343,6 +343,7 @@ SETS = [
     ("lib", "stress/fear", stages("fear", 9), "chained-heart", None, None),
     ("lib", "health/injury", stages("injury", 4), "arm-bandage", None, None),
     ("lib", "health/disease", stages("disease", 4), "medicine-pills", None, None),
+    ("lib", "health/encumbered", stages("encumbered", 3), "weight", None, None),
     ("lib", "hygiene/blood", stages("blood", 5), "blood", None, None),
     ("lib", "health/wound", stages("wound", 5), "wound", None, None),
 ]
@@ -371,7 +372,7 @@ NEW_KEYS = {
     "SPH_Pubic": ("ramp", 6), "SPH_Armpit": ("ramp", 7),
     "BF_BabyHealth": ("ramp", 9),
     "Stress": ("ramp", 9), "Fear": ("ramp", 9),
-    "Injuries": ("ramp", 4), "Diseases": ("ramp", 4),
+    "Injuries": ("ramp", 4), "Diseases": ("ramp", 4), "Encumbered": ("ramp", 3),
     "Blood": ("ramp", 5), "Wounds": ("ramp", 5),
 }
 RING_PRESET.update(NEW_KEYS)
@@ -479,6 +480,7 @@ CAPTIONS = {
     "stress/fear": ["No Phobia", "1 Phobia", "2 Phobias", "3 Phobias", "4 Phobias", "5 Phobias", "6 Phobias", "7 Phobias", "8+ Phobias"],
     "health/injury": ["Unhurt", "Minor Injury", "Major Injury", "Critical Injury"],
     "health/disease": ["Healthy", "Infected", "Worsening", "Severe"],
+    "health/encumbered": ["Fine", "Nearly Full", "Encumbered"],
 }
 LABELS = {
     "sla/arousal": "Arousal", "sla/exposure": "Exposure", "apropos2/vaginal": "W&T Vaginal", "apropos2/anal": "W&T Anal",
@@ -487,7 +489,7 @@ LABELS = {
     "sunhelm/food": "Food", "sunhelm/thirst": "Thirst", "sunhelm/cold": "Cold", "sunhelm/fatigue": "Fatigue",
     "hygiene/dirt": "Dirtiness", "hygiene/wet": "Wetness", "sph/pubic": "Pubic Hair", "sph/armpit": "Armpit Hair",
     "bf/babyhealth": "Baby Health", "stress/stress": "Stress", "stress/fear": "Fear", "health/injury": "Injuries",
-    "health/disease": "Diseases", "slp": "Parasites", "pregnancymod": "Pregnancy", "defeatmod": "Weakened", "slove": "Willpower",
+    "health/disease": "Diseases", "health/encumbered": "Encumbered", "slp": "Parasites", "pregnancymod": "Pregnancy", "defeatmod": "Weakened", "slove": "Willpower",
 }
 CONST_ROWS = {"mme/milk": (253, 255, 245), "mme/lactacid": (236, 244, 255)}
 
@@ -507,7 +509,7 @@ SHEET_KEYS = {
     "sunhelm/food": "SH_Food", "sunhelm/thirst": "SH_Thirst", "sunhelm/cold": "SH_Cold", "sunhelm/fatigue": "SH_Fatigue",
     "hygiene/dirt": "Dirtiness", "hygiene/wet": "Wetness", "sph/pubic": "SPH_Pubic", "sph/armpit": "SPH_Armpit",
     "bf/babyhealth": "BF_BabyHealth", "stress/stress": "Stress", "stress/fear": "Fear", "health/injury": "Injuries",
-    "health/disease": "Diseases", "hygiene/blood": "Blood", "health/wound": "Wounds",
+    "health/disease": "Diseases", "health/encumbered": "Encumbered", "hygiene/blood": "Blood", "health/wound": "Wounds",
 }
 CLASSIC_SHEET = os.path.join(ROOT, "docs", "assets", "classic-style.png")
 

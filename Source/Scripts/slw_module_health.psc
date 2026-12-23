@@ -1,5 +1,5 @@
 Scriptname slw_module_health extends slw_base_module
-{Injuries from Blade and Blunt and diseases, for the player.
+{Injuries from Blade and Blunt, diseases and carried weight, for the player.
 
 Blade and Blunt's DLL puts one of three spells on the player (Minor, Major,
 Critical Injury): the injury icon is a four-step check of them.
@@ -11,7 +11,11 @@ its own with the same three stages. The disease icon shows the worst stage
 across all of them, and only while one is held: it needs no other mod, so it
 must not take a bar position on every install. The scan is up to 50 spell
 checks, so its result is reused for DISEASE_RECHECK seconds; diseases move
-in game hours.}
+in game hours.
+
+Encumbered (4.0.0): what the player carries against what they can carry, two
+actor values, so it needs no other mod either and is shown the same way: only
+from ENCUMBERED_WARN percent of the limit on.}
 import slw_log
 import slw_util
 
@@ -37,9 +41,16 @@ Int _diseaseCached = 0
 Float _diseaseCheckedAt = -1.0
 Float DISEASE_RECHECK = 20.0
 
+; Read-only properties, not variables: a variable added to a script an
+; existing save holds can come up empty there.
+String Property ENCUMBERED_STATE = "Encumbered" AutoReadOnly Hidden
+Int Property ENCUMBERED_WARN = 90 AutoReadOnly Hidden
+Bool _encumberedLoaded = false
+Int _encumbered_prv = -1
+
 ;override
 Bool Function isInterfaceActive()
-	; the disease half always has the vanilla diseases to watch
+	; diseases and carried weight are always there to watch
 	Return true
 EndFunction
 
@@ -52,6 +63,8 @@ Function resetInterface()
 	_diseaseLoaded = false
 	_diseaseCheckedAt = -1.0
 	_disease1 = None
+	_encumbered_prv = EMPTY
+	_encumberedLoaded = false
 EndFunction
 
 ;override
@@ -168,11 +181,16 @@ Bool Function _diseaseOn()
 	Return config.isOn(config.module_diseases)
 EndFunction
 
+Bool Function _encumberedOn()
+	Return config.isOn(config.module_encumbered)
+EndFunction
+
 ;override
 Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_injury_prv = EMPTY
 	iBars.releaseIcon(slwGetModName(), INJURY_STATE)
 	_releaseDisease(iBars)
+	_releaseEncumbered(iBars)
 	_diseaseCheckedAt = -1.0
 	If !target
 		Return
@@ -180,7 +198,8 @@ Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	If _injuryOn()
 		_loadInjuryIcon(iBars)
 	EndIf
-	; the disease icon is loaded by the status update that finds a disease
+	; the disease and encumbered icons are loaded by the status update that
+	; finds something to show
 EndEvent
 
 ;override
@@ -194,12 +213,21 @@ Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	If (!target || !_diseaseOn()) && _diseaseLoaded
 		_releaseDisease(iBars)
 	EndIf
+	If (!target || !_encumberedOn()) && _encumberedLoaded
+		_releaseEncumbered(iBars)
+	EndIf
 EndEvent
 
 Function _releaseDisease(slw_bars iBars)
 	_diseaseLoaded = false
 	_disease_prv = EMPTY
 	iBars.releaseIcon(slwGetModName(), DISEASE_STATE)
+EndFunction
+
+Function _releaseEncumbered(slw_bars iBars)
+	_encumberedLoaded = false
+	_encumbered_prv = EMPTY
+	iBars.releaseIcon(slwGetModName(), ENCUMBERED_STATE)
 EndFunction
 
 ;override
@@ -232,6 +260,25 @@ Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 			EndIf
 		EndIf
 	EndIf
+	If _encumberedOn()
+		Int encumberedCurr = getEncumberedStage(target)
+		If encumberedCurr == 0
+			If _encumberedLoaded
+				_releaseEncumbered(iBars)
+			EndIf
+		Else
+			If !_encumberedLoaded
+				; claimed before the external load call, as above
+				_encumberedLoaded = true
+				_encumbered_prv = EMPTY
+				_loadEncumberedIcon(iBars)
+			EndIf
+			If _encumbered_prv != encumberedCurr
+				setIconStatus(iBars, ENCUMBERED_STATE, encumberedCurr)
+				_encumbered_prv = encumberedCurr
+			EndIf
+		EndIf
+	EndIf
 EndEvent
 
 ; getDiseaseStage, reused for DISEASE_RECHECK seconds. Real time restarts at
@@ -258,6 +305,22 @@ Int Function getInjuryStage(Actor target)
 		EndIf
 		i -= 1
 	EndWhile
+	Return 0
+EndFunction
+
+; 0 fine, 1 from ENCUMBERED_WARN percent of the limit on, 2 over it: the
+; game's own rule for no longer running. A limit of 0 or less (a drain) with
+; nothing carried is fine.
+Int Function getEncumberedStage(Actor target)
+	Float carried = target.GetActorValue("InventoryWeight")
+	Float limit = target.GetActorValue("CarryWeight")
+	If carried <= 0.0
+		Return 0
+	ElseIf carried > limit
+		Return 2
+	ElseIf carried * 100.0 >= limit * ENCUMBERED_WARN
+		Return 1
+	EndIf
 	Return 0
 EndFunction
 
@@ -306,4 +369,9 @@ EndFunction
 Function _loadDiseaseIcon(slw_bars iBars)
 	String[] d = StringUtil.Split("Healthy,Infected,Worsening,Severe", ",")
 	loadStageIcon(config, iBars, DISEASE_STATE, 0, iconbasepath + "disease/disease", d)
+EndFunction
+
+Function _loadEncumberedIcon(slw_bars iBars)
+	String[] d = StringUtil.Split("Fine,Nearly Full,Encumbered", ",")
+	loadStageIcon(config, iBars, ENCUMBERED_STATE, 0, iconbasepath + "encumbered/encumbered", d)
 EndFunction

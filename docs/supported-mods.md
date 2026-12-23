@@ -220,6 +220,16 @@ NPC support: **Yes**, off by default per slot. Combat Wound itself wounds the pl
 
 NPC support: **No**.
 
+### Encumbered
+
+*Requires:* nothing
+
+| Icon | Description |
+|------|-------------|
+| **Encumbered** | *Since 4.0.* Nearly Full from 90% of what you can carry, Encumbered once you carry too much to run; not shown below that. Mods that change your carry weight are counted |
+
+NPC support: **No**.
+
 ---
 
 ## Toggle icons

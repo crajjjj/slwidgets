@@ -4,7 +4,7 @@ The ring icon set is drawn by `build_icons.py` from the SVG glyphs in this folde
 
 Glyphs from [game-icons.net](https://game-icons.net/) are licensed
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The authors are credited
-below as the licence asks; the files are unchanged apart from dropping the black
+below as the licence asks; unless a row says otherwise the files are unchanged apart from dropping the black
 background square at render time. The hand-drawn glyphs are part of SL Widgets.
 
 | File | Author | Source |
@@ -48,3 +48,4 @@ background square at render time. The hand-drawn glyphs are part of SL Widgets.
 | `chained-heart.svg` | Lorc | [game-icons.net](https://game-icons.net/) (lorc/chained-heart.svg) |
 | `arm-bandage.svg` | Delapouite | [game-icons.net](https://game-icons.net/) (delapouite/arm-bandage.svg) |
 | `medicine-pills.svg` | Delapouite | [game-icons.net](https://game-icons.net/) (delapouite/medicine-pills.svg) |
+| `weight.svg` | Delapouite | [game-icons.net](https://game-icons.net/) (delapouite/weight.svg), changed: the "Kg" lettering is removed |
