@@ -481,6 +481,8 @@ CAPTIONS = {
     "health/injury": ["Unhurt", "Minor Injury", "Major Injury", "Critical Injury"],
     "health/disease": ["Healthy", "Infected", "Worsening", "Severe"],
     "health/encumbered": ["Fine", "Nearly Full", "Encumbered"],
+    "hygiene/blood": ["Clean", "Bloodstains", "Large Stains", "Quite Bloody", "Covered"],
+    "health/wound": ["No Wounds", "One", "Two", "Three", "Four or More"],
 }
 LABELS = {
     "sla/arousal": "Arousal", "sla/exposure": "Exposure", "apropos2/vaginal": "W&T Vaginal", "apropos2/anal": "W&T Anal",
@@ -489,7 +491,8 @@ LABELS = {
     "sunhelm/food": "Food", "sunhelm/thirst": "Thirst", "sunhelm/cold": "Cold", "sunhelm/fatigue": "Fatigue",
     "hygiene/dirt": "Dirtiness", "hygiene/wet": "Wetness", "sph/pubic": "Pubic Hair", "sph/armpit": "Armpit Hair",
     "bf/babyhealth": "Baby Health", "stress/stress": "Stress", "stress/fear": "Fear", "health/injury": "Injuries",
-    "health/disease": "Diseases", "health/encumbered": "Encumbered", "slp": "Parasites", "pregnancymod": "Pregnancy", "defeatmod": "Weakened", "slove": "Willpower",
+    "health/disease": "Diseases", "health/encumbered": "Encumbered",
+    "hygiene/blood": "Blood", "health/wound": "Wounds", "slp": "Parasites", "pregnancymod": "Pregnancy", "defeatmod": "Weakened", "slove": "Willpower",
 }
 CONST_ROWS = {"mme/milk": (253, 255, 245), "mme/lactacid": (236, 244, 255)}
 
@@ -526,7 +529,7 @@ def write_sheet(icons, out=SHEET, what="the icon set",
         return col
 
     _draw_sheet(lambda folder, stem: icons[(folder, stem)], tint,
-                f"SL Widgets 3.4  -  {what}, fine to worst",
+                f"SL Widgets 4.0  -  {what}, fine to worst",
                 "Stage counts are the mod's real ones. " + how +
                 "the colour is the per-stage tint of the Default colour preset; milk and lactacid keep one colour. "
                 "Glyphs: game-icons.net (CC BY 3.0) and hand-drawn, see art/ring/glyphs/CREDITS.md.",
@@ -561,7 +564,7 @@ def write_classic_sheet(classic_icons):
         return (p["r"][i], p["g"][i], p["b"][i], 100)
 
     _draw_sheet(lookup, tint,
-                "SL Widgets 3.4  -  the classic icons, fine to worst",
+                "SL Widgets 4.0  -  the classic icons, fine to worst",
                 "Stage counts are the mod's real ones. Hand-drawn pre-3.0 art where it existed, the newer sets drawn to match; "
                 "the glyph fills from the bottom. Colours: the classic Default preset, shown in full (in game its empty stages are faint).",
                 CLASSIC_SHEET, tone_ramp=CLASSIC_RAMP)
@@ -591,8 +594,15 @@ def _draw_sheet(lookup, tint, title, foot, out, tone_ramp=None):
             caps = stems
         rows.append((LABELS.get(folder, folder), folder, stems, caps))
     left, right = rows[:13], rows[13:]
-    H = TITLE_H + max(len(left), len(right)) * ROW_H + MARGIN + 50
     W = MARGIN * 2 + COL_W * 2 + 40
+    feet = [""]
+    for word in foot.split():
+        line = (feet[-1] + " " + word).strip()
+        if f_foot.getlength(line) <= W - 2 * MARGIN:
+            feet[-1] = line
+        else:
+            feet.append(word)
+    H = TITLE_H + max(len(left), len(right)) * ROW_H + MARGIN + 50 + 22 * (len(feet) - 1)
     sheet = Image.new("RGBA", (W, H), (6, 6, 8, 255))
     d = ImageDraw.Draw(sheet)
     d.text(((W - d.textlength(title, font=f_title)) / 2, 26), title, font=f_title, fill=(240, 240, 240, 255))
@@ -617,7 +627,8 @@ def _draw_sheet(lookup, tint, title, foot, out, tone_ramp=None):
 
     draw_rows(left, MARGIN)
     draw_rows(right, MARGIN + COL_W + 40)
-    d.text(((W - d.textlength(foot, font=f_foot)) / 2, H - 34), foot, font=f_foot, fill=(150, 150, 150, 255))
+    for i, line in enumerate(feet):
+        d.text(((W - d.textlength(line, font=f_foot)) / 2, H - 34 - 22 * (len(feet) - 1 - i)), line, font=f_foot, fill=(150, 150, 150, 255))
     os.makedirs(os.path.dirname(out), exist_ok=True)
     sheet.convert("RGB").save(out)
     print("wrote", out)
