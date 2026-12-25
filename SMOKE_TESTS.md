@@ -279,6 +279,8 @@ Added in 2.3.0, never run in game when written. Player only. Values are read onc
 | 18.29 | P0 | Meters page: Upright Bars on, then each bar style in turn, in both renderers; raise and drain arousal | The bars stand side by side and fill from the bottom, icons under them and not turned, names and numbers read upwards. Labeled bars keep the trail, panel bars the tip color and the flash | `_metersBuiltUpright`, `_meterPointX` / `_meterPointY` |
 | 18.30 | P1 | Upright on, pick tubes, rings, numbers, then a bar style again | The switch is greyed out for the three and they look as always; the bars come back upright | `canTurnMeters` |
 | 18.31 | P1 | Save and load with upright bars; save a settings preset, switch upright off, load the preset | One upright stack after the load; the preset turns it upright again. A preset without the key changes nothing | `meters.upright` |
+| 18.32 | P0 | Classic icons installed (4.0.1): tubes, then rings; raise arousal and a cum pool through a few stages | The icon under each tube and inside each ring is the one the status bar shows and changes stage with it; inside a ring it does not touch the arc. The brain is the Classic one | `_iconsAreBare`, `_loadMeterIcon` |
+| 18.33 | P1 | Ring or Diamond icons installed: tubes, then rings | The meters' own plain symbols, no icon frame inside a ring | IconStyle.json |
 
 ## 19. Event-driven refresh
 

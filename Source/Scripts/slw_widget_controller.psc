@@ -1491,6 +1491,9 @@ Int Property metersHoldSeconds = 10 Auto Hidden
 ;                       as text; the fill's tip gets hotter with the value
 ; Every layer but the text is a library widget (misc/meters, drawn by
 ; build_meters.py), so both iWant renderers draw them the same.
+; The glyph of 3 and 4 stands in for a status icon that has a frame of its own
+; (ring, diamond); classic icons have none and are used themselves, see
+; _iconsAreBare.
 Int Property metersStyle = 0 Auto Hidden
 ; The bar styles (canTurnMeters) can stand: each row turned a quarter to the
 ; left, side by side, filling from the bottom, the icon under it and upright.
@@ -1569,6 +1572,8 @@ Int[] _meterFillFrom
 Int _metersBuiltStyle = 0
 ; the rows on screen are turned (metersUpright, in a style that can)
 Bool _metersBuiltUpright = False
+; the tubes and rings on screen use the status icons, not the meters' glyphs
+Bool _metersBuiltBare = False
 Int[] _meterIconId
 ; stage of the icon on screen, -1 = no icon widget
 Int[] _meterIconStage
@@ -1901,7 +1906,12 @@ Bool Function _buildMeters(Bool[] wanted, Int gen)
 	If style < STYLE_IWANT || style > STYLE_PANEL
 		style = STYLE_IWANT
 	EndIf
+	Bool bare = (style == STYLE_TUBES || style == STYLE_RINGS) && _iconsAreBare()
+	If gen != _metersGen
+		Return False
+	EndIf
 	_metersBuiltStyle = style
+	_metersBuiltBare = bare
 	_metersBuiltUpright = metersUpright && canTurnMeters(style)
 	Bool sideBySide = _metersBuiltUpright || style == STYLE_TUBES
 	Int pitch = _meterPitch(style) * metersScale / 100
@@ -1949,11 +1959,25 @@ Int Function _meterPitch(Int style)
 	Return METER_ROW_PITCH
 EndFunction
 
+; Does the installed icon style draw its icons without a frame? Every style of
+; the installer brings this file (build_release.py); no file means it does not.
+Bool Function _iconsAreBare()
+	Int file = JValue.readFromFile("Data/SKSE/Plugins/SlWidgets/IconStyle.json")
+	If !file
+		Return False
+	EndIf
+	Return JValue.solveInt(file, ".bareIcons", 0) != 0
+EndFunction
+
 ; Icon edge at the stack's scale
 Int Function _meterIconEdge(Int style)
 	If style == STYLE_TUBES || style == STYLE_LABELED
 		Return 40 * metersScale / 100
 	ElseIf style == STYLE_RINGS
+		If _metersBuiltBare
+			; the widest classic icons reach into the corners of their square
+			Return 42 * metersScale / 100
+		EndIf
 		Return 46 * metersScale / 100
 	EndIf
 	Return METER_ICON * metersScale / 100
@@ -2514,7 +2538,7 @@ EndFunction
 Bool Function _loadMeterIcon(Int meter, Int stage, Int gen)
 	iWant_Widgets w = iBars.iWidgets
 	Int style = _metersBuiltStyle
-	Bool glyph = style == STYLE_TUBES || style == STYLE_RINGS
+	Bool glyph = (style == STYLE_TUBES || style == STYLE_RINGS) && !_metersBuiltBare
 	If _meterIconId[meter] >= 0
 		If glyph
 			; one glyph for every stage; willpower's turns red when broken

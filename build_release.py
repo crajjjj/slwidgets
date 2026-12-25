@@ -8,9 +8,12 @@ build_icons.py. The version comes from slw_util.GetVersionString(). It writes
 
   Build/SLWidgets <version>.zip
     fomod/             info.xml (version stamped), ModuleConfig.xml, the preview images
-    00 Core/           Pyro's zip minus the icon library and the two colour presets
-                       an icon style owns (Default, HideEmpty); keeps misc/placeholder
-    01 Ring Icons/     the ring library and the ring Default / HideEmpty presets
+    00 Core/           Pyro's zip minus the icon library and what else an icon style
+                       owns: the colour presets Default and HideEmpty, IconStyle.json;
+                       keeps misc/
+    01 Ring Icons/     the ring library, the ring Default / HideEmpty presets and
+                       IconStyle.json, which tells the meters whether the style's icons
+                       are bare (slw_widget_controller._iconsAreBare)
     02 Classic Icons/  art/classic: the hand-drawn classic art, the sets
                        build_icons.py draws in the classic look, the classic presets
     03 Diamond Icons/  art/diamond: the diamond style build_icons.py draws for every
@@ -21,6 +24,7 @@ each other style's library must hold exactly the ring library's files; the
 packager refuses otherwise. Until 3.3.0 the classic icons were a separate
 overlay zip.
 """
+import json
 import os
 import re
 import xml.etree.ElementTree as ET
@@ -32,6 +36,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 LIB_REL = "Interface/exported/widgets/iwant/widgets/library"
 PRESETS_REL = "SKSE/Plugins/SlWidgets/IconPresets"
 STYLE_PRESETS = ("Default.json", "HideEmpty.json")  # the presets an icon style owns
+STYLE_FILE = "SKSE/Plugins/SlWidgets/IconStyle.json"  # one per icon style, under art/<style>/ for the others
 RING_FOLDER = "01 Ring Icons"
 # the other icon styles: (folder in the archive, source under art/ holding
 # library/ and presets/); ModuleConfig.xml names the archive folders
@@ -147,6 +152,12 @@ def check_styles_complete():
         for n in STYLE_PRESETS:
             if not os.path.exists(os.path.join(src, "presets", n)):
                 raise SystemExit(f"{folder}: no presets/{n}: run build_icons.py")
+    for folder, path in [(RING_FOLDER, os.path.join(ROOT, STYLE_FILE))] + [
+            (folder, os.path.join(src, "IconStyle.json")) for folder, src in ALT_STYLES]:
+        if not os.path.exists(path):
+            raise SystemExit(f"{folder}: no {os.path.relpath(path, ROOT)}")
+        if json.load(open(path, encoding="utf-8")).get("bareIcons") not in (0, 1):
+            raise SystemExit(f"{os.path.relpath(path, ROOT)}: bareIcons must be 0 or 1")
 
 
 def stamped_info_xml(ver):
@@ -166,13 +177,13 @@ def stamped_info_xml(ver):
 
 def write_fomod(pyro_zip, ver, out):
     lib_prefix = LIB_REL + "/"
-    style_presets = {f"{PRESETS_REL}/{n}" for n in STYLE_PRESETS}
+    style_files = {f"{PRESETS_REL}/{n}" for n in STYLE_PRESETS} | {STYLE_FILE}
     with zipfile.ZipFile(pyro_zip) as src, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for info in src.infolist():
             if info.is_dir():
                 continue
             name = info.filename.replace("\\", "/")
-            style = (name.startswith(lib_prefix) and not name.startswith(lib_prefix + "misc/")) or name in style_presets
+            style = (name.startswith(lib_prefix) and not name.startswith(lib_prefix + "misc/")) or name in style_files
             z.writestr((RING_FOLDER + "/" if style else "00 Core/") + name, src.read(info))
         for folder, src_dir in ALT_STYLES:
             lib = os.path.join(src_dir, "library")
@@ -180,6 +191,7 @@ def write_fomod(pyro_zip, ver, out):
                 z.write(p, f"{folder}/{LIB_REL}/" + os.path.relpath(p, lib).replace(os.sep, "/"))
             for n in STYLE_PRESETS:
                 z.write(os.path.join(src_dir, "presets", n), f"{folder}/{PRESETS_REL}/{n}")
+            z.write(os.path.join(src_dir, "IconStyle.json"), f"{folder}/{STYLE_FILE}")
         z.writestr("fomod/info.xml", stamped_info_xml(ver))
         for fn in sorted(os.listdir(FOMOD)):
             if fn != "info.xml":
@@ -209,14 +221,19 @@ def check_fomod(path):
     if offered != set(styles):
         raise SystemExit(f"ModuleConfig.xml offers {sorted(offered)}, the packager wrote {styles}")
 
-    def textures(folder):
-        return {n.split("/", 1)[1] for n in names if n.startswith(folder + "/") and n.endswith(".dds")}
+    if "00 Core/" + STYLE_FILE in names:
+        raise SystemExit(f"00 Core holds {STYLE_FILE}; the style folders should")
 
-    ring = textures(RING_FOLDER)
+    def files(folder):
+        return {n.split("/", 1)[1] for n in names if n.startswith(folder + "/")}
+
+    ring = files(RING_FOLDER)
+    if STYLE_FILE not in ring:
+        raise SystemExit(f"{RING_FOLDER} has no {STYLE_FILE}")
     for folder in styles[1:]:
-        if textures(folder) != ring:
-            raise SystemExit(f"{folder} holds a different texture set than {RING_FOLDER}")
-    print(f"fomod ok: {len(core)} core files, {len(ring)} textures per style, {len(styles)} styles")
+        if files(folder) != ring:
+            raise SystemExit(f"{folder} holds other files than {RING_FOLDER}: {sorted(files(folder) ^ ring)[:3]}")
+    print(f"fomod ok: {len(core)} core files, {len(ring)} files per style, {len(styles)} styles")
 
 
 def main():

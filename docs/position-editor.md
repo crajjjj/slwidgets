@@ -93,7 +93,11 @@ Bars rather than status icons: one stack of iWant Widgets meters, for the player
 
 ![Slim, segmented, labeled and panel bars, upright tubes, rings and numbers](assets/meter-styles.png)
 
-Bars, rings and numbers stack from top to bottom; tubes stand side by side. Rings fill in steps of 5%. Labeled bars have the meter's name and number above them, and when a value drops, a pale trail marks for a moment where it was. Panel bars stand in a dark box with the name and percentage; the tip of the bar turns yellow from 25%, orange from 50% and red from 75%, and from 90% on the frame flashes at every change. For willpower it is the other way round: red means it is nearly gone. The names on both are in English. The icon of a custom pack shows beside the bars and the numbers; tubes and rings use symbols of their own.
+Bars, rings and numbers stack from top to bottom; tubes stand side by side. Rings fill in steps of 5%. Labeled bars have the meter's name and number above them, and when a value drops, a pale trail marks for a moment where it was. Panel bars stand in a dark box with the name and percentage; the tip of the bar turns yellow from 25%, orange from 50% and red from 75%, and from 90% on the frame flashes at every change. For willpower it is the other way round: red means it is nearly gone. The names on both are in English. The icon of a custom pack shows beside the bars and the numbers.
+
+Tubes and rings show the value right around the icon, so with the ring and diamond icons, which have a frame already, they use plain symbols of their own. With the **Classic icons** they show the same icons as the status bars, stage by stage (since 4.0.1):
+
+![The same styles with the Classic icons](assets/meter-styles-classic.png)
 
 **Upright Bars** turns any of the bar styles, the standard one too: the bars stand side by side, fill from the bottom and have their icons under them. Names and numbers then read from bottom to top. An upright stack is taller, so if its icons leave the screen, move it up on the [Positions](#positions) page.
 

@@ -1,7 +1,8 @@
 """Draw the art of the meter styles (4.0.0).
 
     python build_meters.py             # writes library/misc/meters/*.dds
-    python build_meters.py --sheet     # also docs/assets/meter-styles.png
+    python build_meters.py --sheet     # also docs/assets/meter-styles.png and
+                                       # meter-styles-classic.png
 
 Style 0 is iWant Widgets' own meter and needs no art. The others are put
 together by slw_widget_controller (_buildMeterRow) from layers, so they draw
@@ -11,7 +12,8 @@ the same in the Flash renderer and in the Prisma one:
   <style>_fill    a plain white block, tinted; its scale is the value (setZoom)
   <style>_over    dividers, frame and shine on top of the fill, own colours
   ring_NN         the ring's arc at NN of ARC_STEPS, white, tinted
-  glyph_*         the meters' glyphs without the ring an icon has around it
+  glyph_*         the meters' glyphs without the ring an icon has around it; not
+                  used with the classic icons, which have none (IconStyle.json)
   label_plate_*   the labeled bars' track with the meter's name above it
   label_fill_N    their fill, dark to light in its own colours, not tinted
   label_trail     what stays behind for a moment when the value drops
@@ -38,6 +40,7 @@ from savedds import save_dxt5
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "Interface", "exported", "widgets", "iwant", "widgets", "library", "misc", "meters")
 SHEET = os.path.join(ROOT, "docs", "assets", "meter-styles.png")
+CLASSIC_SHEET = os.path.join(ROOT, "docs", "assets", "meter-styles-classic.png")
 
 TEX = 2        # texture pixels per stage pixel at 100%, for the layers setSize sizes
 SS = 4         # supersampling on top of it
@@ -390,6 +393,10 @@ ROWS = [  # meter, percent, fill colour, icon colour, status icon
     ("fhu_total", 88, (251, 245, 233), (251, 245, 233), "fhu/total/cum7"),
     ("wt_vaginal", 25, (255, 72, 72), (255, 114, 114), "apropos2/vaginal/vag2"),
 ]
+CLASSIC_ROWS = ROWS[:2] + [
+    ("fhu_oral", 88, (251, 245, 233), (251, 245, 233), "fhu/oral/cum7"),
+    ("wt_oral", 25, (255, 72, 72), (255, 114, 114), "apropos2/oral/oral2"),
+]
 
 
 def tint(img, rgb):
@@ -418,14 +425,16 @@ class Stage:
         self.img.alpha_composite(img, (max(0, round(x * u - pw / 2)), max(0, round(y * u - ph / 2))))
 
 
-def draw_style(st, art, style, cx, cy, s):
-    rows = len(ROWS)
+def draw_style(st, art, style, cx, cy, s, classic=False):
+    meters = CLASSIC_ROWS if classic else ROWS
+    rows = len(meters)
     pitch = {1: 52, 2: 56, 3: 46, 4: 92, 5: 54, 6: 48, 7: 64}[style] * s // 100
     half = (rows - 1) * pitch // 2
-    for i, (name, pct, fill, icon_rgb, icon_path) in enumerate(ROWS):
+    for i, (name, pct, fill, icon_rgb, icon_path) in enumerate(meters):
         x, y = (cx - half + i * pitch, cy) if style == 3 else (cx, cy - half + i * pitch)
-        status = Image.open(os.path.join(build_icons.LIB, icon_path + ".dds")).convert("RGBA")
-        glyph = art["glyph_" + name]
+        library = build_icons.CLASSIC_LIB if classic else build_icons.LIB
+        status = Image.open(os.path.join(library, icon_path + ".dds")).convert("RGBA")
+        glyph = status if classic else art["glyph_" + name]
         if style in (1, 2):
             pre, h, fh = ("slim", SLIM_H, SLIM_FILL) if style == 1 else ("seg", SEG_H, SEG_FILL)
             steps = BAR_LEN * s // 200
@@ -453,7 +462,7 @@ def draw_style(st, art, style, cx, cy, s):
             st.put(art["ring_plate"], x, y, r, r)
             step = max(1, (pct * ARC_STEPS + 50) // 100)
             st.put(tint(art[f"ring_{step}"], fill), x, y, r, r)
-            e = 46 * s // 100
+            e = (42 if classic else 46) * s // 100
             st.put(tint(glyph, icon_rgb), x, y, e, e)
         elif style == 6:
             steps = BAR_LEN * s // 200
@@ -492,7 +501,7 @@ def draw_style(st, art, style, cx, cy, s):
             ImageDraw.Draw(st.img).text(((x + 30 * s / 100) * st.up, y * st.up), f"{pct}%", font=font, fill=fill, anchor="mm")
 
 
-def write_sheet(art, path):
+def write_sheet(art, path, classic=False):
     up, s = 2, 60
     # style, name, width, half an icon's width more to the right for the bars
     rows = [(210, [(1, "Slim bars", 290, 17), (2, "Segmented bars", 290, 17), (6, "Labeled bars", 290, 17), (7, "Panel bars", 290, 17)]),
@@ -503,7 +512,7 @@ def write_sheet(art, path):
     for h, cols in rows:
         x = 0
         for style, name, w, right in cols:
-            draw_style(st, art, style, x + w // 2 + right, y + 26 + (h - 26) // 2, s)
+            draw_style(st, art, style, x + w // 2 + right, y + 26 + (h - 26) // 2, s, classic)
             ImageDraw.Draw(st.img).text(((x + w / 2) * up, (y + 14) * up), name, font=font, fill=(255, 255, 255), anchor="mm")
             x += w
         y += h
@@ -513,12 +522,13 @@ def write_sheet(art, path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--sheet", action="store_true", help="also write docs/assets/meter-styles.png")
+    parser.add_argument("--sheet", action="store_true", help="also write the pictures in docs/assets")
     parser.add_argument("--preview", metavar="PNG", help="write the sheet to this path and nothing else")
+    parser.add_argument("--classic", action="store_true", help="with --preview: the classic icons")
     args = parser.parse_args()
     art = layers()
     if args.preview:
-        write_sheet(art, args.preview)
+        write_sheet(art, args.preview, args.classic)
         return
     os.makedirs(OUT, exist_ok=True)
     for name, img in art.items():
@@ -528,6 +538,7 @@ def main():
     print("wrote", len(art), "textures to", OUT)
     if args.sheet:
         write_sheet(art, SHEET)
+        write_sheet(art, CLASSIC_SHEET, classic=True)
 
 
 if __name__ == "__main__":
