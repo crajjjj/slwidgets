@@ -33,3 +33,8 @@ site/
 plugin/.xmake/
 plugin/vsxmake*/
 __pycache__/
+
+# SL Widgets pack for Needs Widget AIO: kept local, a download of its own
+/build_aio_pack.py
+/art/aio/
+/docs/assets/aio-pack.png
