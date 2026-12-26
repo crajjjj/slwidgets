@@ -14,5 +14,8 @@
 	"module_pregnancy_enabled" : 1,
 	"module_paf_pee" : 1,
 	"module_paf_poo" : 1,
-	"module_defeat_enabled" : 1
+	"module_defeat_enabled" : 1,
+	"icons" : {
+		"off" : 0
+	}
 }

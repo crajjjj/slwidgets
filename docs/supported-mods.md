@@ -236,7 +236,7 @@ NPC support: **No**.
 
 ## Toggle icons
 
-Toggle icons appear when a condition is met and disappear when it clears. They do not show a gradual state — they are either visible or hidden.
+Toggle icons appear when a condition is met and disappear when it clears. They do not show a gradual state: they are either visible or hidden. Each one has its own switch on the SKSE menu's [Toggles](position-editor.md#single-icons) page (since 4.0.3).
 
 ### SexLab-Parasites
 

@@ -76,6 +76,20 @@ The game freezes while the menu is open, but the widgets keep updating, so a cha
 | **Pregnancy Icons Enabled** | Any pregnancy mod | Full set of pregnancy state icons for all detected pregnancy mods |
 | **Defeat Icon Enabled** | `SexLabDefeat.esp` | Weakened/raped state indicator (player only) |
 
+### Single icons
+
+*Since 4.0.3.* Three switches stand for several icons. Each of those icons has its own switch right below, so you can keep the group and drop the icons you do not want. They are greyed out while the group itself is off.
+
+| Group | Its icons |
+|-------|-----------|
+| **W&T Icon Enabled** | Vaginal, anal, oral |
+| **Parasites Icons Enabled** | Spider eggs, chaurus worm, vaginal chaurus worm |
+| **Pregnancy Icons Enabled** | Pregnant, 1st / 2nd / 3rd trimester, cum inside, ovulation, fetus, eggs, spider eggs, chaurus eggs, dwemer spheres, soul gems |
+
+Hover over a switch to see which mods show that icon.
+
+The section **Icons of all tracked NPCs** at the end of the page has the same switches for the NPCs you track: one set for all of them, apart from the player's. Which groups an NPC shows at all is set for each NPC on the [NPC Tracking](npc-tracking.md) page.
+
 ---
 
 ## Meters

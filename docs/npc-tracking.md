@@ -106,6 +106,8 @@ The defaults are tuned so that a typical NPC stays within the primary bar (~10 i
 !!! tip "Per-slot independence"
     NPC sub-toggles are **completely independent** of the player's settings. You can show milk on an NPC while having it off for the player, or vice versa.
 
+Since 4.0.3 the single icons of the wear & tear, parasites and pregnancy groups can be switched off too, for example the trimesters without the ovulation icon. For NPCs that is one set for everyone you track: the section **Icons of all tracked NPCs** on the [Toggles](position-editor.md#single-icons) page.
+
 ---
 
 ## What happens when an NPC leaves

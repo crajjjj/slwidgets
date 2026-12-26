@@ -352,6 +352,12 @@ Added in 2.3.0, never run in game when written. Set the update interval to 60 s 
 | 22.3 | P1 | Click five switches quickly | One toggle pass at a time (no overlap in the log), every icon ends as clicked | _togglePassOwed |
 | 22.4 | P1 | Mod disabled in the MCM, flip a switch | The property changes, nothing is drawn; enabling the mod shows the new state | _refreshSoon (stopped) |
 | 22.5 | P2 | Hover a switch | Its help text from the translation files | PageCommon::Tooltip |
+| 22.6 | P0 | Load a 4.0.2 save with pregnancy, parasite and wear & tear icons up (4.0.3) | The same icons as before; their single switches are all on, indented below the group's switch, and again in "Icons of all tracked NPCs" at the end | slw_config.editorToggles, _editorIcons |
+| 22.7 | P0 | Switch one shown icon of each group off, wait three updates, then on | It goes within about a second and stays away, the others of the group stay; it comes back in its place, wear & tear and soul gems at their real stage | setGroupIconOn, _releaseOffIcons, loadIconForSlot |
+| 22.8 | P1 | Switch the group off | Its single switches grey out and keep their marks; group on again: only the icons switched on return | TogglesPage DrawRows |
+| 22.9 | P1 | Two tracked NPCs with the same pregnancy icon as the player; switch it off in the NPC section | Gone from both NPCs, still on the player; the player's switch does not touch the NPCs | _npcIconsOff |
+| 22.10 | P1 | Switch two icons off, save the game and a settings preset, switch them on, load the preset; then load a preset saved before 4.0.3 | Off again after the first load; the older preset changes nothing about them; Default switches the player's back on | loadSettingsPreset |
+| 22.11 | P2 | Stop tracking an NPC who carries soul gems, track them again | The gems icon is back with the next update | slw_module_pregnancy.onWidgetReload |
 
 ## 23. Presets page and layout in presets (3.2.0)
 

@@ -21,7 +21,8 @@ namespace Toggles
 		{
 			Section,
 			Group,
-			Toggle
+			Toggle,
+			Icon  // one icon of the group whose switch is the Toggle above it
 		};
 
 		struct Row
@@ -41,7 +42,7 @@ namespace Toggles
 		std::unordered_map<std::string, double> g_clickedAt;  // key -> time of its last click, until a read that saw it
 		bool                                    g_loggedFault = false;
 
-		// "v=1|s=<key>|h=<key>|t=<property>,<label key>,<help key>,<on>,<installed>|..."
+		// "v=1|s=<key>|h=<key>|t=<property>,<label key>,<help key>,<on>,<installed>|u=<the same fields>|..."
 		bool Parse(std::string_view a_text, std::vector<Row>& a_out, std::string& a_error)
 		{
 			a_out.clear();
@@ -62,14 +63,14 @@ namespace Toggles
 					sawVersion = true;
 				} else if (tag == "s"sv || tag == "h"sv) {
 					a_out.push_back({ tag == "s"sv ? Kind::Section : Kind::Group, {}, Translations::Get(value), {}, false, true });
-				} else if (tag == "t"sv) {
+				} else if (tag == "t"sv || tag == "u"sv) {
 					const auto f = Text::Split(value, ',');
 					int        on = 0, installed = 0;
 					if (f.size() < 5 || f[0].empty() || !Text::ToInt(f[3], on) || !Text::ToInt(f[4], installed)) {
 						a_error = "a switch entry does not read";
 						return false;
 					}
-					a_out.push_back({ Kind::Toggle, std::string{ f[0] }, Translations::Get(f[1]), Translations::Get(f[2]), on != 0, installed != 0 });
+					a_out.push_back({ tag == "t"sv ? Kind::Toggle : Kind::Icon, std::string{ f[0] }, Translations::Get(f[1]), Translations::Get(f[2]), on != 0, installed != 0 });
 				}
 			}
 			if (!sawVersion) {
@@ -114,20 +115,23 @@ namespace Toggles
 			g_page.SetStatus("Switches read.", false);
 		}
 
-		void DrawToggle(std::size_t a_index, Row& a_row, double a_now)
+		// a_groupOn: the switch of the group an Icon row belongs to
+		void DrawToggle(std::size_t a_index, Row& a_row, bool a_groupOn, double a_now)
 		{
 			PageCommon::IdScope id{ static_cast<int>(a_index) };
-			const std::string   tip = a_row.installed ? a_row.help : a_row.help + "\n\nNot installed.";
+			const std::string   tip = a_row.help + (!a_row.installed ? "\n\nNot installed." : !a_groupOn ? "\n\nThe group is switched off." : "");
 			bool                value = a_row.on;
 			bool                clicked = false;
 			{
-				PageCommon::DisabledScope disabled{ !a_row.installed };
+				PageCommon::DisabledScope disabled{ !a_row.installed || !a_groupOn };
 				clicked = Ui::Checkbox(a_row.label.c_str(), &value);
 			}
 			PageCommon::Tooltip(tip);
 			if (!a_row.installed) {
-				Ui::SameLine(0.0f, -1.0f);
-				Colored(PageCommon::kHint, "(not installed)");
+				if (a_row.kind == Kind::Toggle) {  // its icons are greyed out with it
+					Ui::SameLine(0.0f, -1.0f);
+					Colored(PageCommon::kHint, "(not installed)");
+				}
 			} else if (clicked) {
 				a_row.on = value;
 				g_clickedAt[a_row.key] = a_now;
@@ -139,9 +143,10 @@ namespace Toggles
 		void DrawRows(double a_now)
 		{
 			std::optional<PageCommon::IndentScope> indent;  // the switches of a group
+			bool                                   groupOn = true;
 			for (std::size_t i = 0; i < g_rows.size(); ++i) {
 				auto& row = g_rows[i];
-				if (row.kind != Kind::Toggle) {
+				if (row.kind == Kind::Section || row.kind == Kind::Group) {
 					indent.reset();
 				}
 				switch (row.kind) {
@@ -156,8 +161,15 @@ namespace Toggles
 					indent.emplace();
 					break;
 				case Kind::Toggle:
-					DrawToggle(i, row, a_now);
+					DrawToggle(i, row, true, a_now);
+					groupOn = row.on;
 					break;
+				case Kind::Icon:
+					{
+						PageCommon::IndentScope inner;
+						DrawToggle(i, row, groupOn, a_now);
+						break;
+					}
 				}
 			}
 		}
@@ -180,7 +192,7 @@ namespace Toggles
 				Ui::Spacing();
 				Ui::Separator();
 			}
-			Colored(PageCommon::kHint, "The player's icons. A switch applies within a second or two, while this menu stays open. The per-NPC switches are on the NPC Tracking page, the meter switches on the Meters page.");
+			Colored(PageCommon::kHint, "The player's icons, and below them the single icons of all tracked NPCs. A switch applies within a second or two, while this menu stays open. The switches of one NPC are on the NPC Tracking page, the meter switches on the Meters page.");
 			g_page.ServeConfirm(now, false);
 		} catch (const std::exception& e) {
 			if (!g_loggedFault) {

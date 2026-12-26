@@ -518,10 +518,171 @@ Bool[] Function getMeterSwitches()
 	Return _meter_use
 EndFunction
 
+; --- Single icons of a group ---
+;
+; Wear and tear, parasites and pregnancy have one switch for several icons, and
+; each of those icons has a switch of its own below it: one bit per icon, set
+; while it is off, so a save from before 4.0.3 (0) shows them all. One set for
+; the player, one for all tracked NPCs. Settings presets hold the bits: a new
+; icon goes at the end, no number is ever given to another icon.
+Int Property GROUP_ICONS = 18 AutoReadOnly Hidden
+Int Property GROUP_ICONS_ALL = 262143 AutoReadOnly Hidden
+Int _iconsOff = 0
+Int _npcIconsOff = 0
+
+; 0-2 wear and tear, 3-5 parasites, 6-17 pregnancy: the icon's name in its module
+String Function getGroupIconName(Int index)
+	If index == 0
+		Return "AP2Vaginal"
+	ElseIf index == 1
+		Return "AP2Anal"
+	ElseIf index == 2
+		Return "AP2Oral"
+	ElseIf index == 3
+		Return "Parasites_SpiderEggs"
+	ElseIf index == 4
+		Return "Parasites_ChaurusWorm"
+	ElseIf index == 5
+		Return "Parasites_ChaurusWormVag"
+	ElseIf index == 6
+		Return "Pregnancy_Basic"
+	ElseIf index == 7
+		Return "Pregnancy_Trimester1"
+	ElseIf index == 8
+		Return "Pregnancy_Trimester2"
+	ElseIf index == 9
+		Return "Pregnancy_Trimester3"
+	ElseIf index == 10
+		Return "Pregnancy_CumInflation"
+	ElseIf index == 11
+		Return "Pregnancy_Ovulation"
+	ElseIf index == 12
+		Return "Pregnancy_Fetus"
+	ElseIf index == 13
+		Return "Pregnancy_Eggs"
+	ElseIf index == 14
+		Return "Pregnancy_Spider_Eggs"
+	ElseIf index == 15
+		Return "Pregnancy_Chaurus_Eggs"
+	ElseIf index == 16
+		Return "Pregnancy_Dwemer_Spheres"
+	EndIf
+	Return "Pregnancy_Gems"
+EndFunction
+
+; The help text's key is this one + "_Info"
+String Function groupIconLabelKey(Int index)
+	If index == 0
+		Return "$SLW_Icon_WT_Vaginal"
+	ElseIf index == 1
+		Return "$SLW_Icon_WT_Anal"
+	ElseIf index == 2
+		Return "$SLW_Icon_WT_Oral"
+	ElseIf index == 3
+		Return "$SLW_Icon_SLP_SpiderEggs"
+	ElseIf index == 4
+		Return "$SLW_Icon_SLP_Worm"
+	ElseIf index == 5
+		Return "$SLW_Icon_SLP_WormVag"
+	ElseIf index == 6
+		Return "$SLW_Icon_Preg_Basic"
+	ElseIf index == 7
+		Return "$SLW_Icon_Preg_Trimester1"
+	ElseIf index == 8
+		Return "$SLW_Icon_Preg_Trimester2"
+	ElseIf index == 9
+		Return "$SLW_Icon_Preg_Trimester3"
+	ElseIf index == 10
+		Return "$SLW_Icon_Preg_Cum"
+	ElseIf index == 11
+		Return "$SLW_Icon_Preg_Ovulation"
+	ElseIf index == 12
+		Return "$SLW_Icon_Preg_Fetus"
+	ElseIf index == 13
+		Return "$SLW_Icon_Preg_Eggs"
+	ElseIf index == 14
+		Return "$SLW_Icon_Preg_SpiderEggs"
+	ElseIf index == 15
+		Return "$SLW_Icon_Preg_ChaurusEggs"
+	ElseIf index == 16
+		Return "$SLW_Icon_Preg_Spheres"
+	EndIf
+	Return "$SLW_Icon_Preg_Gems"
+EndFunction
+
+; Plain arithmetic in these four: no call out, so two switches clicked in one
+; go cannot write over each other's bit.
+Int Function _iconsOffFor(Bool npc)
+	If npc
+		Return _npcIconsOff
+	EndIf
+	Return _iconsOff
+EndFunction
+
+Int Function _iconBit(Int index)
+	Int value = 1
+	While index > 0
+		value *= 2
+		index -= 1
+	EndWhile
+	Return value
+EndFunction
+
+Bool Function isGroupIconOn(Int index, Bool npc)
+	Return (_iconsOffFor(npc) / _iconBit(index)) % 2 == 0
+EndFunction
+
+Function setGroupIconOn(Int index, Bool npc, Bool enabled)
+	If isGroupIconOn(index, npc) == enabled
+		Return
+	EndIf
+	Int change = _iconBit(index)
+	If enabled
+		change = 0 - change
+	EndIf
+	If npc
+		_npcIconsOff += change
+	Else
+		_iconsOff += change
+	EndIf
+EndFunction
+
+; Whether an icon, by its name on that slot, is switched off by itself
+Bool Function _isIconOff(String iconName, Int slot)
+	Int off = _iconsOffFor(slot > 0)
+	Int index = 0
+	While off > 0
+		If off % 2 == 1 && iconName == getIconNameForSlot(getGroupIconName(index), slot)
+			Return True
+		EndIf
+		off /= 2
+		index += 1
+	EndWhile
+	Return False
+EndFunction
+
+; The icons switched off by themselves leave the bars; loadIconForSlot keeps
+; them from coming back.
+Function _releaseOffIcons(slw_bars iBars, Int slot)
+	Int off = _iconsOffFor(slot > 0)
+	Int index = 0
+	While off > 0
+		If off % 2 == 1
+			iBars.releaseIcon(slwGetModName(), getIconNameForSlot(getGroupIconName(index), slot))
+		EndIf
+		off /= 2
+		index += 1
+	EndWhile
+EndFunction
+
 ; Loads an icon for a slot: the player's goes where the player last put it
 ; (else the first player bar with room), an NPC slot's straight into that
-; slot's two bars.
+; slot's two bars. -4 for an icon that is switched off by itself; what else
+; comes back is slw_bars.loadIcon's.
 Int Function loadIconForSlot(slw_bars iBars, String iconName, String[] stateNames, String[] files, Int[] r, Int[] g, Int[] b, Int[] a, Int slot)
+	If _isIconOff(iconName, slot)
+		Return -4
+	EndIf
 	If slot == 0 || !widget_controller
 		Return iBars.loadIcon(slwGetModName(), iconName, stateNames, files, r, g, b, a)
 	EndIf
@@ -778,6 +939,7 @@ EndFunction
 ; Defeat, and of the 3.0.0 set SunHelm, SPH, Stress and Fear, injuries and
 ; diseases) only slot 0.
 Function moduleWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
+	_releaseOffIcons(iBars, slot)
 	module_sla.onWidgetToggleUpdate(iBars, target, slot)
 	module_apropos_two.onWidgetToggleUpdate(iBars, target, slot)
 	module_fhu.onWidgetToggleUpdate(iBars, target, slot)
@@ -1103,6 +1265,8 @@ Bool Function loadSettingsPreset(String presetName)
 	module_encumbered = jsonutil.GetPathBoolValue(path, "module_encumbered", module_encumbered)
 	module_blood = jsonutil.GetPathBoolValue(path, "module_blood", module_blood)
 	module_wounds = jsonutil.GetPathBoolValue(path, "module_wounds", module_wounds)
+	_iconsOff = _presetInt(path, "icons.off", _iconsOff, 0, GROUP_ICONS_ALL)
+	_npcIconsOff = _presetInt(path, "icons.npcoff", _npcIconsOff, 0, GROUP_ICONS_ALL)
 	_loadMeterSettings(path)
 	_loadLayoutSettings(path)
 	_loadNpcSlotToggles(path)
@@ -1320,6 +1484,8 @@ Bool Function saveSettingsPreset(String presetName)
 	jsonutil.SetPathIntValue(path, "module_encumbered", module_encumbered as Int)
 	jsonutil.SetPathIntValue(path, "module_blood", module_blood as Int)
 	jsonutil.SetPathIntValue(path, "module_wounds", module_wounds as Int)
+	jsonutil.SetPathIntValue(path, "icons.off", _iconsOff)
+	jsonutil.SetPathIntValue(path, "icons.npcoff", _npcIconsOff)
 	_saveMeterSettings(path)
 	_saveLayoutSettings(path)
 	_saveNpcSlotToggles(path)
@@ -1364,6 +1530,8 @@ EndFunction
 ; row here and a branch in setToggleByKey, and no DLL change.
 ;
 ; Format: "v=1|s=<section key>|h=<group key>|t=<property>,<label key>,<help key>,<on>,<installed>|..."
+; "u=" has the fields of "t=": an icon of the group whose switch is the t= above
+; it. Its key is icon.<number>, an NPC one's npcicon.<number> (getGroupIconName).
 ; The version is the DLL's Toggles::kVersion: bump both when a field changes.
 ; ---------------------------------------------------------------------------
 
@@ -1377,7 +1545,9 @@ String Function editorToggles()
 	s += _editorToggle("module_sla_exposure", "$SLW_Exposure_Icon_Enabled", "$SLW_Exposure_Toggle_Info", module_sla_exposure, sla)
 
 	s += "|h=$SLW_Apropos2"
-	s += _editorToggle("module_apropos_two_wt", "$SLW_WT_Icon_Enabled", "$SLW_WT_Toggle_Info", module_apropos_two_wt, module_apropos_two.isInterfaceActive())
+	Bool wt = module_apropos_two.isInterfaceActive()
+	s += _editorToggle("module_apropos_two_wt", "$SLW_WT_Icon_Enabled", "$SLW_WT_Toggle_Info", module_apropos_two_wt, wt)
+	s += _editorIcons(0, 2, False, wt)
 
 	s += "|h=$SLW_FHU"
 	Bool fhu = module_fhu.isInterfaceActive()
@@ -1429,13 +1599,40 @@ String Function editorToggles()
 	s += "|s=$SLW_Conditional"
 
 	s += "|h=$SLW_SLP"
-	s += _editorToggle("module_parasites_enabled", "$SLW_SLP_Icon", "$SLW_Parasites_Toggle_Info", module_parasites_enabled, module_slp.isInterfaceActive())
+	Bool slp = module_slp.isInterfaceActive()
+	s += _editorToggle("module_parasites_enabled", "$SLW_SLP_Icon", "$SLW_Parasites_Toggle_Info", module_parasites_enabled, slp)
+	s += _editorIcons(3, 5, False, slp)
 
 	s += "|h=$SLW_Pregnancy"
-	s += _editorToggle("module_pregnancy_enabled", "$SLW_Pregnancy_Icons", "$SLW_Pregnancy_Toggle_Info", module_pregnancy_enabled, module_pregnancy.isInterfaceActive())
+	Bool preg = module_pregnancy.isInterfaceActive()
+	s += _editorToggle("module_pregnancy_enabled", "$SLW_Pregnancy_Icons", "$SLW_Pregnancy_Toggle_Info", module_pregnancy_enabled, preg)
+	s += _editorIcons(6, 17, False, preg)
 
 	s += "|h=$SLW_Defeat"
 	s += _editorToggle("module_defeat_enabled", "$SLW_Defeat_Icon", "$SLW_Defeat_Toggle_Info", module_defeat_enabled, module_defeat.isInterfaceActive())
+
+	; one set for every tracked NPC; the groups themselves are switched per slot
+	s += "|s=$SLW_NPC_Icons"
+	s += "|h=$SLW_Apropos2" + _editorIcons(0, 2, True, wt)
+	s += "|h=$SLW_SLP" + _editorIcons(3, 5, True, slp)
+	s += "|h=$SLW_Pregnancy" + _editorIcons(6, 17, True, preg)
+	Return s
+EndFunction
+
+; The single icons of a group. The player's sit under the group's switch (u=)
+String Function _editorIcons(Int first, Int last, Bool npc, Bool installed)
+	String s = ""
+	Int index = first
+	While index <= last
+		If npc
+			s += "|t=npcicon." + index
+		Else
+			s += "|u=icon." + index
+		EndIf
+		String label = groupIconLabelKey(index)
+		s += "," + label + "," + label + "_Info," + (isGroupIconOn(index, npc) As Int) + "," + (installed As Int)
+		index += 1
+	EndWhile
 	Return s
 EndFunction
 
@@ -1507,7 +1704,15 @@ Bool Function setToggleByKey(String toggleKey, Bool value)
 	ElseIf toggleKey == "module_defeat_enabled"
 		module_defeat_enabled = value
 	Else
-		Return False
+		String[] parts = StringUtil.Split(toggleKey, ".")
+		If parts.Length != 2 || (parts[0] != "icon" && parts[0] != "npcicon")
+			Return False
+		EndIf
+		Int index = parts[1] As Int
+		If index < 0 || index >= GROUP_ICONS
+			Return False
+		EndIf
+		setGroupIconOn(index, parts[0] == "npcicon", value)
 	EndIf
 	Return True
 EndFunction

@@ -77,12 +77,13 @@ A saved preset includes:
 - Update interval
 - Active color preset
 - Every player icon switch
+- The switches of single icons, the player's and the NPCs' (since 4.0.3)
 - All per-NPC sub-toggles for slots 1-8
 - The meter switches, their style, how they show, and the stack's position and size
 - The layout (since 3.2): position, icon size and shape of the player bars 0-3, and the NPC cluster's position and spacing
 - The icon spacing (since 3.4.1)
 
-A preset saved before 3.2 holds no bar or NPC cluster layout, and loading it leaves those where they are; one saved before 3.4.1 leaves the icon spacing alone.
+A preset saved before 3.2 holds no bar or NPC cluster layout, and loading it leaves those where they are; one saved before 3.4.1 leaves the icon spacing alone, and one saved before 4.0.3 the switches of single icons. The shipped `Default` preset switches the player's single icons back on.
 
 **To save or load:** the SKSE menu's [Presets](position-editor.md#presets) page: load one, save over one, or save under a new name.
 

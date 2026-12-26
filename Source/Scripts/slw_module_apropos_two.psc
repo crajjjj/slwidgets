@@ -235,7 +235,10 @@ Function _loadApropos2Oral(slw_bars iBars, Int slot)
 
 	; This will fail silently if the icon is already loaded
 	config.ApplyIconColors(ORAL_STATE, r, g, b, a)
-	config.loadIconForSlot(iBars, getIconNameForSlot(ORAL_STATE, slot), d, s, r, g, b, a, slot)
+	If config.loadIconForSlot(iBars, getIconNameForSlot(ORAL_STATE, slot), d, s, r, g, b, a, slot) >= 0
+		; a new icon: the next update sets its stage
+		oral_prv[slot] = EMPTY
+	EndIf
 EndFunction
 
 Function _loadApropos2Anal(slw_bars iBars, Int slot)
@@ -313,7 +316,10 @@ Function _loadApropos2Anal(slw_bars iBars, Int slot)
 
 	; This will fail silently if the icon is already loaded
 	config.ApplyIconColors(ANAL_STATE, r, g, b, a)
-	config.loadIconForSlot(iBars, getIconNameForSlot(ANAL_STATE, slot), d, s, r, g, b, a, slot)
+	If config.loadIconForSlot(iBars, getIconNameForSlot(ANAL_STATE, slot), d, s, r, g, b, a, slot) >= 0
+		; a new icon: the next update sets its stage
+		anal_prv[slot] = EMPTY
+	EndIf
 
 EndFunction
 
@@ -392,7 +398,10 @@ Function _loadApropos2Vag(slw_bars iBars, Int slot)
 
 	; This will fail silently if the icon is already loaded
 	config.ApplyIconColors(VAG_STATE, r, g, b, a)
-	config.loadIconForSlot(iBars, getIconNameForSlot(VAG_STATE, slot), d, s, r, g, b, a, slot)
+	If config.loadIconForSlot(iBars, getIconNameForSlot(VAG_STATE, slot), d, s, r, g, b, a, slot) >= 0
+		; a new icon: the next update sets its stage
+		vag_prv[slot] = EMPTY
+	EndIf
 EndFunction
 
 

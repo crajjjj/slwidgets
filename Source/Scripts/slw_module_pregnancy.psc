@@ -376,6 +376,8 @@ EndFunction
 Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	_releasePregnancyIcons(iBars, slot)
+	; or the gems stay away until they grow: an NPC untracked and tracked again
+	gems_state_prv[slot] = EMPTY
 EndEvent
 
 ;override
@@ -385,6 +387,10 @@ Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 		_releasePregnancyIcons(iBars, slot)
 		gems_state_prv[slot] = EMPTY
 		GemPrePercent[slot] = 0.0
+	ElseIf iBars._getIconID(slwGetModName(), getIconNameForSlot(Pregnancy_Gems, slot)) < 0
+		; handleSGO4 loads the gems on a change only: one switched back on by itself
+		; comes back on the next update
+		gems_state_prv[slot] = EMPTY
 	EndIf
 EndEvent
 

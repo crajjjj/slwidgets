@@ -190,6 +190,9 @@ so a changed page list needs no save migration. Pages, in menu order:
 
 - **Toggles** (3.2.0, `TogglesPage.cpp`): the player icon switches, grouped by
   mod, greyed while the mod is not installed. The MCM's Toggles page is gone.
+  Since 4.0.3 the three groups with one switch for several icons (Apropos2
+  wear and tear, parasites, pregnancy) list their single icons below it, and a
+  last section holds the same 18 switches once for all tracked NPCs.
 - **Positions** (3.1.0, `PositionsPage.cpp`): sliders for X, Y, size and
   orientation of iWant's player bars 0-3, X, Y and spacing of the NPC cluster,
   X, Y and scale of the meter stack, the NPC layout reset. The MCM's sliders for
@@ -327,6 +330,21 @@ with the rest of `SKSE`, so a release build runs it before Pyro;
     pass the MCM runs on close; `_updatePass` serves it, so passes never
     overlap however fast switches are clicked. A new player switch is a row in
     `editorToggles` and a branch in `setToggleByKey`, no DLL change.
+    `u=` rows (4.0.3) are the single icons of the group whose switch is the
+    `t=` above them, drawn one step in and greyed while it is off.
+  - **Single icons** (4.0.3): 18 icons, numbered in
+    `slw_config.getGroupIconName` (0-2 wear and tear, 3-5 parasites, 6-17
+    pregnancy), one bit each in `_iconsOff` (player) and `_npcIconsOff` (all
+    NPC slots), set = OFF, so a save or preset without them shows everything.
+    Presets store the bits (`icons.off`, `icons.npcoff`): append only, never
+    renumber. Switch keys `icon.<n>` / `npcicon.<n>`. `loadIconForSlot` is the
+    gate (returns -4), `_releaseOffIcons` at the head of
+    `moduleWidgetToggleUpdate` takes a switched-off icon down. A module that
+    loads or stages such an icon only on a change has to forget its last
+    value when the icon is new or missing (Apropos2 `*_prv`, the soul gems'
+    `gems_state_prv`), or the icon comes back late or at stage 0. A new icon in
+    a group: next number, name, `$SLW_Icon_*` label and `_Info` text,
+    `GROUP_ICONS` and `GROUP_ICONS_ALL`, the range in `editorToggles`.
 - **Labels** come from the mod's own `Interface\Translations\SLWidgets_<LANG>.txt`
   (`Translations.cpp`: the game's `sLanguage`, English filling the gaps, keys
   matched case-insensitively since Papyrus may hand a key back in another
@@ -529,7 +547,7 @@ Trimester 1/2/3, cum inflation, eggs, chaurus eggs, spider eggs and dwemer spher
 | Mod enable | `moduleReset` + `moduleSetup` + `reloadWidgets` (labels shown for present NPCs) + `startUpdates` |
 | NPC unloads | next OnUpdate tick: `_isNpcPresent == False` → `_hideNpcLabel`. When NPC re-loads → label reappears |
 
-**Settings presets** (`slw_config.loadSettingsPreset` / `saveSettingsPreset`): JSON via PapyrusUtil. Keys `npc.{slot}.{sub_toggle_name}` store per-slot toggles. Helpers `_loadNpcSlotToggles` / `_saveNpcSlotToggles`. Missing keys in legacy presets fall back to runtime values. Since 3.2.0 they also carry the layout (`_saveLayoutSettings` / `_loadLayoutSettings`): `bars.<0-3>.x` / `.y` / `.size` / `.type` (iWant's player bars through `iBars`; `_barPresetKey` hands out whole literals) and `npcgroup.x` / `.y` / `.spacing`. `_presetInt` leaves a value alone when the file lacks its key (an older preset changes nothing, whatever the current value) and clamps only what the file holds: bars to iWant's own MCM ranges (±10000, size 0-150, type 0-9), the NPC anchor and the meter stack to the Positions page's (`plugin/src/Layout.h`; keep the two in step). The layout is applied only while iWant is up, the NPC part only with `hasBarsAPI()`; otherwise the preset's switches apply and the layout waits for the next load. `applySettingsPreset` is the one way to load a preset and use it (MCM and SKSE menu).
+**Settings presets** (`slw_config.loadSettingsPreset` / `saveSettingsPreset`): JSON via PapyrusUtil. Keys `npc.{slot}.{sub_toggle_name}` store per-slot toggles. Helpers `_loadNpcSlotToggles` / `_saveNpcSlotToggles`. `icons.off` / `icons.npcoff` (4.0.3) are the single-icon bits. Missing keys in legacy presets fall back to runtime values. Since 3.2.0 they also carry the layout (`_saveLayoutSettings` / `_loadLayoutSettings`): `bars.<0-3>.x` / `.y` / `.size` / `.type` (iWant's player bars through `iBars`; `_barPresetKey` hands out whole literals) and `npcgroup.x` / `.y` / `.spacing`. `_presetInt` leaves a value alone when the file lacks its key (an older preset changes nothing, whatever the current value) and clamps only what the file holds: bars to iWant's own MCM ranges (±10000, size 0-150, type 0-9), the NPC anchor and the meter stack to the Positions page's (`plugin/src/Layout.h`; keep the two in step). The layout is applied only while iWant is up, the NPC part only with `hasBarsAPI()`; otherwise the preset's switches apply and the layout waits for the next load. `applySettingsPreset` is the one way to load a preset and use it (MCM and SKSE menu).
 
 ## Meter Stack (2.3.0)
 
