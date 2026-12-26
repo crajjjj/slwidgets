@@ -191,6 +191,18 @@ Pre-release checklist. Each scenario should be verified in-game or by code inspe
 | 11c.11 | P2 | One of the three added to or removed from a running save | Picked up on the next load, icons gone without errors after a removal | slw_module_sunhelm, slw_module_hygiene, slw_module_health |
 | 11c.12 | P2 | Maintenance page | Rows for iNeed, Realistic Needs and Diseases and Frostfall | slw_menu |
 
+## 11d. 4.0.5 Craving (SexLab Survival)
+
+| # | P | Scenario | Expected | Scripts |
+|---|---|----------|----------|---------|
+| 11d.1 | P0 | `set _SLS_CumAddictionPool to 150`, then `set _SLS_CumAddictionHunger to` 0.4 / 0.6 / 1.5 / 2.2 / 3 (beast levels off) | No icon / Peckish / Hungry / Starving / Ravenous within an update, one dot | slw_module_health `getCravingStage` |
+| 11d.2 | P0 | Hunger at 3, pool to 250 / 350 / 450, then back to 50 | Two, three, four dots, one icon at a time in its place on the bar; below 100 the icon goes away | slw_module_health `_cravingTier` |
+| 11d.3 | P1 | Cum addiction switched off in the mod's MCM while the icon shows | The icon goes away, its switch on the Toggles page is greyed; switched on again it can come back | slw_module_health `canShowCraving` |
+| 11d.4 | P1 | Update a save from before the icon | Its switch is on; switched off, saved and loaded it stays off | slw_config `_defaultNewSwitches` |
+| 11d.5 | P1 | Icon moved to another bar, then hidden and shown, and a tier change | It comes back where it was put | slw_bars |
+| 11d.6 | P1 | No SexLab Survival | Nothing new in the Papyrus log, the switch greyed, Maintenance says Not Found | slw_module_health, slw_menu |
+| 11d.7 | P2 | Each icon style | The dots match the tier in all three | build_icons |
+
 ## 12. Widget Controller Update Loop
 
 | # | P | Scenario | Expected | Scripts |

@@ -419,6 +419,23 @@ New in 4.0. Shown only from 90% of what the player can carry (Nearly Full) and o
 </div>
 
 
+#### Craving (SexLab Survival)
+
+New in 4.0.5. Shown only while addicted and not satisfied. The dots are the addiction level, one (cum tolerant) to four (cum junkie).
+
+<div class="icon-grid" markdown>
+
+<figure class="icon-cell icon-cell--wide"><img src="../assets/icons/craving_1_1.png" alt="Peckish"><figcaption>Peckish</figcaption></figure>
+<figure class="icon-cell icon-cell--wide"><img src="../assets/icons/craving_1_2.png" alt="Hungry"><figcaption>Hungry</figcaption></figure>
+<figure class="icon-cell icon-cell--wide"><img src="../assets/icons/craving_1_3.png" alt="Starving"><figcaption>Starving</figcaption></figure>
+<figure class="icon-cell icon-cell--wide"><img src="../assets/icons/craving_1_4.png" alt="Ravenous"><figcaption>Ravenous</figcaption></figure>
+<figure class="icon-cell icon-cell--wide"><img src="../assets/icons/craving_2_4.png" alt="Cum addict"><figcaption>Cum addict</figcaption></figure>
+<figure class="icon-cell icon-cell--wide"><img src="../assets/icons/craving_3_4.png" alt="Cum dump"><figcaption>Cum dump</figcaption></figure>
+<figure class="icon-cell icon-cell--wide"><img src="../assets/icons/craving_4_4.png" alt="Cum junkie"><figcaption>Cum junkie</figcaption></figure>
+
+</div>
+
+
 ## Toggle icons
 
 

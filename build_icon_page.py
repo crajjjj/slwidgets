@@ -62,10 +62,15 @@ def stage_row(key, folder, prefix, n, label, desc=None):
 
 def toggle_grid(items, keyprefix):
     """items: list of (rel_dds, caption). Single icons with text captions."""
+    named_grid([(rel, keyprefix + "_" + os.path.splitext(os.path.basename(rel))[0].replace(" ", "_"), caption)
+                for rel, caption in items])
+
+
+def named_grid(items):
+    """items: list of (rel_dds, out_name, caption), for files of one name in several folders."""
     md.append('<div class="icon-grid" markdown>\n')
-    for rel, caption in items:
-        safe = keyprefix + "_" + os.path.splitext(os.path.basename(rel))[0].replace(" ", "_")
-        fn = convert(rel, safe)
+    for rel, name, caption in items:
+        fn = convert(rel, name)
         md.append(
             f'<figure class="icon-cell icon-cell--wide">'
             f'<img src="../assets/icons/{fn}" alt="{caption}">'
@@ -139,6 +144,11 @@ stage_row("injury", "health/injury", "injury", 4, "Injuries (Blade and Blunt)", 
 stage_row("wound", "health/wound", "wound", 5, "Wounds (Combat Wound)", "New in 3.4.1. None, then one stage per wound worn up to 4 or more; also per NPC slot.")
 stage_row("disease", "health/disease", "disease", 4, "Diseases", "Shown only while a disease is held: Infected, Worsening, Severe (stages 2 and 3 need SunHelm Diseases, Realistic Needs and Diseases or iNeed).")
 stage_row("encumbered", "health/encumbered", "encumbered", 3, "Encumbered", "New in 4.0. Shown only from 90% of what the player can carry (Nearly Full) and over the limit (Encumbered).")
+h(4, "Craving (SexLab Survival)")
+para("New in 4.0.5. Shown only while addicted and not satisfied. The dots are the addiction level, one (cum tolerant) to four (cum junkie).")
+named_grid([(f"health/craving{t}/craving{i}.dds", f"craving_{t}_{i}", c) for t, i, c in (
+    (1, 1, "Peckish"), (1, 2, "Hungry"), (1, 3, "Starving"), (1, 4, "Ravenous"),
+    (2, 4, "Cum addict"), (3, 4, "Cum dump"), (4, 4, "Cum junkie"))])
 
 # ---- Toggle icons ----
 h(2, "Toggle icons")

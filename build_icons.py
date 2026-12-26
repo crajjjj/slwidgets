@@ -62,6 +62,7 @@ RING_R = 0.44 * S
 RING_W = 0.045 * S
 GLYPH = 0.56 * S   # glyph box
 BADGE = 0.48 * GLYPH
+DOTS_IN = 0.028 * S  # how far a dots-N badge moves in from the corner, clear of the ring
 TRACK_A = 70       # alpha of the empty ring track
 GHOST_A = 60       # alpha of the unfilled glyph body
 OUTLINE_W = 0.030 * S
@@ -200,6 +201,9 @@ def build(glyph, frac, badge=None, full_ring=False, classic=False, glyph_frac=No
         bm = glyph_mask(badge, BADGE)
         bx = int(S / 2 - GLYPH * 0.16 - BADGE) if left else int(S / 2 + GLYPH * 0.16)
         by = int(S / 2 + GLYPH * 0.16)
+        if badge.startswith("dots-"):
+            bx -= int(DOTS_IN)
+            by -= int(DOTS_IN)
         knock = Image.new("L", (S, S), 0)
         knock.paste(bm.filter(ImageFilter.MaxFilter(int(OUTLINE_W * 1.3) | 1)), (bx, by))
         lay = ImageChops.subtract(lay, knock)
@@ -344,6 +348,11 @@ SETS = [
     ("lib", "health/injury", stages("injury", 4), "arm-bandage", None, None),
     ("lib", "health/disease", stages("disease", 4), "medicine-pills", None, None),
     ("lib", "health/encumbered", stages("encumbered", 3), "weight", None, None),
+    # one icon, a folder per addiction tier (4.0.5): the stage is the hunger, the dots the tier
+    ("lib", "health/craving1", stages("craving", 5), "goblet", "dots-1", None),
+    ("lib", "health/craving2", stages("craving", 5), "goblet", "dots-2", None),
+    ("lib", "health/craving3", stages("craving", 5), "goblet", "dots-3", None),
+    ("lib", "health/craving4", stages("craving", 5), "goblet", "dots-4", None),
     ("lib", "hygiene/blood", stages("blood", 5), "blood", None, None),
     ("lib", "health/wound", stages("wound", 5), "wound", None, None),
 ]
@@ -373,6 +382,7 @@ NEW_KEYS = {
     "BF_BabyHealth": ("ramp", 9),
     "Stress": ("ramp", 9), "Fear": ("ramp", 9),
     "Injuries": ("ramp", 4), "Diseases": ("ramp", 4), "Encumbered": ("ramp", 3),
+    "Craving": ("ramp", 5),
     "Blood": ("ramp", 5), "Wounds": ("ramp", 5),
 }
 RING_PRESET.update(NEW_KEYS)
@@ -481,6 +491,7 @@ CAPTIONS = {
     "health/injury": ["Unhurt", "Minor Injury", "Major Injury", "Critical Injury"],
     "health/disease": ["Healthy", "Infected", "Worsening", "Severe"],
     "health/encumbered": ["Fine", "Nearly Full", "Encumbered"],
+    "health/craving1": ["Peckish", "Hungry", "Starving", "Ravenous", "Addict", "Dump", "Junkie"],
     "hygiene/blood": ["Clean", "Bloodstains", "Large Stains", "Quite Bloody", "Covered"],
     "health/wound": ["No Wounds", "One", "Two", "Three", "Four or More"],
 }
@@ -491,7 +502,7 @@ LABELS = {
     "sunhelm/food": "Food", "sunhelm/thirst": "Thirst", "sunhelm/cold": "Cold", "sunhelm/fatigue": "Fatigue",
     "hygiene/dirt": "Dirtiness", "hygiene/wet": "Wetness", "sph/pubic": "Pubic Hair", "sph/armpit": "Armpit Hair",
     "bf/babyhealth": "Baby Health", "stress/stress": "Stress", "stress/fear": "Fear", "health/injury": "Injuries",
-    "health/disease": "Diseases", "health/encumbered": "Encumbered",
+    "health/disease": "Diseases", "health/encumbered": "Encumbered", "health/craving1": "Craving",
     "hygiene/blood": "Blood", "health/wound": "Wounds", "slp": "Parasites", "pregnancymod": "Pregnancy", "defeatmod": "Weakened", "slove": "Willpower",
 }
 CONST_ROWS = {"mme/milk": (253, 255, 245), "mme/lactacid": (236, 244, 255)}
@@ -513,6 +524,13 @@ SHEET_KEYS = {
     "hygiene/dirt": "Dirtiness", "hygiene/wet": "Wetness", "sph/pubic": "SPH_Pubic", "sph/armpit": "SPH_Armpit",
     "bf/babyhealth": "BF_BabyHealth", "stress/stress": "Stress", "stress/fear": "Fear", "health/injury": "Injuries",
     "health/disease": "Diseases", "health/encumbered": "Encumbered", "hygiene/blood": "Blood", "health/wound": "Wounds",
+    "health/craving1": "Craving", "health/craving2": "Craving", "health/craving3": "Craving", "health/craving4": "Craving",
+}
+# the four craving folders are one icon and one row: tier 1 through its hungers,
+# then the worst hunger of the other tiers. (folder, stage) per cell
+SHEET_CELLS = {
+    "health/craving1": [("health/craving1", i) for i in range(1, 5)] + [(f"health/craving{t}", 4) for t in range(2, 5)],
+    "health/craving2": [], "health/craving3": [], "health/craving4": [],
 }
 CLASSIC_SHEET = os.path.join(ROOT, "docs", "assets", "classic-style.png")
 
@@ -584,6 +602,8 @@ def _draw_sheet(lookup, tint, title, foot, out, tone_ramp=None):
     for where, folder, stems, glyph, badge, fills in SETS:
         if folder in ("pregnancymod", "slp", "defeatmod", "slove") and stems[0] == "gems":
             continue
+        if SHEET_CELLS.get(folder) == []:
+            continue
         caps = CAPTIONS.get(folder)
         if caps is None:
             base = folder.split("/")[0]
@@ -613,11 +633,13 @@ def _draw_sheet(lookup, tint, title, foot, out, tone_ramp=None):
             lw = d.textlength(label, font=f_label)
             d.text((x0 + LABEL_W - 16 - lw, y + ICON / 2 - 16), label, font=f_label, fill=(235, 235, 235, 255))
             n = len(stems)
-            for i, stem in enumerate(stems[:9]):
-                col = tint(folder, i, n)
+            cells = SHEET_CELLS.get(folder) or [(folder, i) for i in range(min(n, 9))]
+            for i, (cell_folder, stage) in enumerate(cells):
+                stem = stems[stage]
+                col = tint(cell_folder, stage, n)
                 if folder in ("pregnancymod", "slp", "defeatmod", "slove"):
                     col = (tone_ramp or RAMP)[[1, 2, 3, 2, 4, 6, 8, 3, 5, 6, 7, 5][i % 12]][:3] + (100,)
-                t = tinted(lookup(folder, stem), col).resize((ICON, ICON), Image.LANCZOS)
+                t = tinted(lookup(cell_folder, stem), col).resize((ICON, ICON), Image.LANCZOS)
                 x = x0 + LABEL_W + i * CELL
                 sheet.alpha_composite(t, (int(x + (CELL - ICON) / 2), int(y)))
                 cap = caps[i] if i < len(caps) else stem
@@ -719,7 +741,7 @@ def main():
         n = len(stems)
         for i, stem in enumerate(stems):
             g = glyph[i] if isinstance(glyph, list) else glyph
-            icon = build(g, i / (n - 1), classic=True, glyph_frac=1.0 if fills == "full" else None)
+            icon = build(g, i / (n - 1), badge=badge, classic=True, glyph_frac=1.0 if fills == "full" else None)
             save_dxt5(icon, os.path.join(dest, stem + ".dds"))
             classic_icons[(folder, stem)] = icon
     print("wrote", len(classic_icons), "classic icons")

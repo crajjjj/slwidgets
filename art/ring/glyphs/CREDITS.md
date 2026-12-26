@@ -49,3 +49,5 @@ background square at render time. The hand-drawn glyphs are part of SL Widgets.
 | `arm-bandage.svg` | Delapouite | [game-icons.net](https://game-icons.net/) (delapouite/arm-bandage.svg) |
 | `medicine-pills.svg` | Delapouite | [game-icons.net](https://game-icons.net/) (delapouite/medicine-pills.svg) |
 | `weight.svg` | Delapouite | [game-icons.net](https://game-icons.net/) (delapouite/weight.svg), changed: the "Kg" lettering is removed |
+| `goblet.svg` | SL Widgets (hand-drawn, see draw_custom_glyphs.py) | GPLv3 with the mod |
+| `dots-1.svg` .. `dots-4.svg` | SL Widgets (hand-drawn, see draw_custom_glyphs.py) | GPLv3 with the mod |

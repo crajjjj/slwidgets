@@ -68,6 +68,7 @@ The game freezes while the menu is open, but the widgets keep updating, so a cha
 | **Injuries Icon Enabled** | `BladeAndBlunt.esp` | Injury severity (4 stages, player only) |
 | **Diseases Icon Enabled** | none (SunHelm Diseases, Realistic Needs and Diseases, or iNeed for stages 2 and 3) | Worst disease stage, shown only while a disease is held (player only) |
 | **Encumbered Icon Enabled** | none | Carried weight, shown only from 90% of the limit on (player only) |
+| **Cum Craving Icon Enabled** | `SL Survival.esp`, its cum addiction switched on | Cum hunger (4 stages) with the addiction level as dots, shown only while addicted and not satisfied (player only) |
 
 ### Toggle icon groups
 

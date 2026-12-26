@@ -100,6 +100,7 @@ None of these are required. SL Widgets detects them at runtime and silently skip
 - Blade and Blunt 4.0+
 - Just Blood - Dirt and Blood Lite
 - Combat Wound (with SlaveTats and Fade Tattoos)
+- SexLab Survival (cum addiction)
 
 See [Supported Mods](supported-mods.md) for exactly what each one contributes.
 

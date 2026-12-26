@@ -79,6 +79,8 @@ Bool property module_injuries = True auto hidden
 Bool property module_diseases = True auto hidden
 ; 4.0.0: carried weight, player only
 Bool property module_encumbered = True auto hidden
+; 4.0.5: SexLab Survival's cum hunger, player only
+Bool property module_craving = True auto hidden
 ; The switches added since this save was made, up to which version they were
 ; given their default: a property added to a script an existing save holds can
 ; come up False there. See _defaultNewSwitches.
@@ -168,7 +170,7 @@ Int Property MOD_WOUNDS = 16 AutoReadOnly
 Event OnInit()
 	; a fresh install has every switch at its default; what the player or a
 	; preset sets before the first moduleSetup has to stay
-	_switchesVersion = 40000
+	_switchesVersion = 40005
 	_ensureSlotToggles()
 	If npcHotkey >= 0
 		RegisterForKey(npcHotkey)
@@ -903,6 +905,10 @@ Function _defaultNewSwitches()
 		_switchesVersion = 40000
 		module_encumbered = True
 	EndIf
+	If _switchesVersion < 40005
+		_switchesVersion = 40005
+		module_craving = True
+	EndIf
 EndFunction
 
 Function moduleSetup()
@@ -1083,6 +1089,7 @@ Function SetDefaults()
 	module_injuries = True
 	module_diseases = True
 	module_encumbered = True
+	module_craving = True
 	module_blood = True
 	module_wounds = True
 EndFunction
@@ -1120,6 +1127,7 @@ Function DisableWidgets()
 	module_injuries = false
 	module_diseases = false
 	module_encumbered = false
+	module_craving = false
 	module_blood = false
 	module_wounds = false
 EndFunction
@@ -1270,6 +1278,7 @@ Bool Function loadSettingsPreset(String presetName)
 	module_injuries = jsonutil.GetPathBoolValue(path, "module_injuries", module_injuries)
 	module_diseases = jsonutil.GetPathBoolValue(path, "module_diseases", module_diseases)
 	module_encumbered = jsonutil.GetPathBoolValue(path, "module_encumbered", module_encumbered)
+	module_craving = jsonutil.GetPathBoolValue(path, "module_craving", module_craving)
 	module_blood = jsonutil.GetPathBoolValue(path, "module_blood", module_blood)
 	module_wounds = jsonutil.GetPathBoolValue(path, "module_wounds", module_wounds)
 	_iconsOff = _presetInt(path, "icons.off", _iconsOff, 0, GROUP_ICONS_ALL)
@@ -1489,6 +1498,7 @@ Bool Function saveSettingsPreset(String presetName)
 	jsonutil.SetPathIntValue(path, "module_injuries", module_injuries as Int)
 	jsonutil.SetPathIntValue(path, "module_diseases", module_diseases as Int)
 	jsonutil.SetPathIntValue(path, "module_encumbered", module_encumbered as Int)
+	jsonutil.SetPathIntValue(path, "module_craving", module_craving as Int)
 	jsonutil.SetPathIntValue(path, "module_blood", module_blood as Int)
 	jsonutil.SetPathIntValue(path, "module_wounds", module_wounds as Int)
 	jsonutil.SetPathIntValue(path, "icons.off", _iconsOff)
@@ -1602,6 +1612,7 @@ String Function editorToggles()
 	s += _editorToggle("module_wounds", "$SLW_Wounds_Icon", "$SLW_Wounds_Info", module_wounds, module_hygiene.Plugin_CombatWound)
 	s += _editorToggle("module_diseases", "$SLW_Diseases_Icon", "$SLW_Diseases_Info", module_diseases, module_health.isInterfaceActive())
 	s += _editorToggle("module_encumbered", "$SLW_Encumbered_Icon", "$SLW_Encumbered_Info", module_encumbered, module_health.isInterfaceActive())
+	s += _editorToggle("module_craving", "$SLW_Craving_Icon", "$SLW_Craving_Info", module_craving, module_health.canShowCraving())
 
 	s += "|s=$SLW_Conditional"
 
@@ -1700,6 +1711,8 @@ Bool Function setToggleByKey(String toggleKey, Bool value)
 		module_diseases = value
 	ElseIf toggleKey == "module_encumbered"
 		module_encumbered = value
+	ElseIf toggleKey == "module_craving"
+		module_craving = value
 	ElseIf toggleKey == "module_blood"
 		module_blood = value
 	ElseIf toggleKey == "module_wounds"

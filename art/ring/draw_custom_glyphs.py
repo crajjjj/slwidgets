@@ -6,8 +6,8 @@ Each file has the shape of a game-icons file (512 viewBox, background square
 first, white glyph after) so build_icons.py loads them like any other glyph.
 Evenodd fill makes the inner shapes holes. The glyphs: vulva, anus, ovum,
 belly (pregnant torso), sperm, sun-simple, snowflake-simple, the hair
-stages pubic-0..5 and armpit-0..6, blood (a splatter) and wound (three claw
-slashes).
+stages pubic-0..5 and armpit-0..6, blood (a splatter), wound (three claw
+slashes), goblet (with a drop falling into it) and the badges dots-1..4.
 """
 import math
 import os
@@ -325,3 +325,20 @@ wound = []
 for off, length in [(-112, 330), (0, 410), (112, 330)]:
     wound.append((slash(256 + math.cos(_perp) * off, 256 + math.sin(_perp) * off, length, 36, WOUND_ANGLE, 26), False))
 write("wound", wound)
+
+# --- goblet: a cup on a foot, a drop falling into it (the craving icon)
+write("goblet", [
+    ("M96,196 H416 C416,316 366,372 284,384 V440 H352 C370,440 380,456 380,480 "
+     "H132 C132,456 142,440 160,440 H228 V384 C146,372 96,316 96,196 Z", False),
+    ("M256,20 C275,63 309,96 309,135 A53,53 0 0 1 203,135 C203,96 237,63 256,20 Z", False),
+])
+
+# --- dots-1..4: a level as a badge, laid out like the pips of a die
+DOT_R, DOT_D = 88, 98
+for n, dots in enumerate([
+    [(0, 0)],
+    [(-1, 0), (1, 0)],
+    [(0, -1), (-1, 1), (1, 1)],
+    [(-1, -1), (1, -1), (-1, 1), (1, 1)],
+], 1):
+    write(f"dots-{n}", [(circle(256 + x * DOT_D, 256 + y * DOT_D, DOT_R), False) for x, y in dots])

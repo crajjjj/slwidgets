@@ -1,5 +1,6 @@
 Scriptname slw_module_health extends slw_base_module
-{Injuries from Blade and Blunt, diseases and carried weight, for the player.
+{Injuries from Blade and Blunt, diseases, carried weight and SexLab Survival's
+cum hunger, for the player.
 
 Blade and Blunt's DLL puts one of three spells on the player (Minor, Major,
 Critical Injury): the injury icon is a four-step check of them.
@@ -19,7 +20,18 @@ move in game hours.
 
 Encumbered (4.0.0): what the player carries against what they can carry, two
 actor values, so it needs no other mod either and is shown the same way: only
-from ENCUMBERED_WARN percent of the limit on.}
+from ENCUMBERED_WARN percent of the limit on.
+
+Craving (4.0.5): SexLab Survival's cum hunger, five levels against four limit
+globals, which it moves with the addiction (its beast levels setting), so they
+are read, not copied. Addiction is a pool, a tier every 100 points: 0 not
+addicted, then tolerant, addict, dump, junkie. The mod raises the hunger only
+from tier 1 on, and stops its quest when cum addiction is switched off, which
+leaves the globals where they were. Shown only while the quest runs, the
+player is addicted and not satisfied. The tier is the badge on the icon, one
+to four dots: four tiers of five stages are more than one icon can hold
+(slw_bars.MAX_STATES_PER_ICON), so each tier has its own pictures and the icon
+is loaded again when the tier changes.}
 import slw_log
 import slw_util
 
@@ -27,6 +39,8 @@ Bool Property Plugin_BladeBlunt = false auto hidden
 Bool Property Plugin_SunHelmDiseases = false auto hidden
 Bool Property Plugin_RND = false auto hidden
 Bool Property Plugin_INeed = false auto hidden
+; SexLab Survival, with the forms of its cum addiction found
+Bool Property Plugin_SLS = false auto hidden
 
 slw_config Property config Auto
 Actor Property PlayerRef Auto
@@ -37,6 +51,11 @@ Spell[] _disease2
 Spell[] _disease3
 ; _SNDiseaseStage, None without iNeed
 GlobalVariable _inDisease
+Quest _slsQuest
+GlobalVariable _slsPool
+GlobalVariable _slsHunger
+; hunger below entry i is stage i, from the last one on stage 4
+GlobalVariable[] _slsLimits
 
 String INJURY_STATE = "Injuries"
 String DISEASE_STATE = "Diseases"
@@ -55,6 +74,10 @@ String Property ENCUMBERED_STATE = "Encumbered" AutoReadOnly Hidden
 Int Property ENCUMBERED_WARN = 90 AutoReadOnly Hidden
 Bool _encumberedLoaded = false
 Int _encumbered_prv = -1
+String Property CRAVING_STATE = "Craving" AutoReadOnly Hidden
+; the addiction tier whose pictures are loaded, 0 while there is no icon
+Int _cravingTier = 0
+Int _craving_prv = -1
 
 ;override
 Bool Function isInterfaceActive()
@@ -68,6 +91,7 @@ Function resetInterface()
 	Plugin_SunHelmDiseases = false
 	Plugin_RND = false
 	Plugin_INeed = false
+	Plugin_SLS = false
 	_injury_prv = EMPTY
 	_disease_prv = EMPTY
 	_diseaseLoaded = false
@@ -76,6 +100,8 @@ Function resetInterface()
 	_disease1 = noSpells
 	_encumbered_prv = EMPTY
 	_encumberedLoaded = false
+	_craving_prv = EMPTY
+	_cravingTier = 0
 EndFunction
 
 ;override
@@ -96,6 +122,36 @@ Function initInterface()
 	; list without them loses a disease once it worsens
 	If !_disease1 || Plugin_SunHelmDiseases != isSunHelmDiseasesReady() || Plugin_RND != isRNDReady() || Plugin_INeed != isINeedReady()
 		_resolveDiseases()
+	EndIf
+	_initSexLabSurvival()
+EndFunction
+
+; Every load, so the mod removed in the middle of a save is noticed. The flag
+; is set last, so nothing reads a form not yet found
+Function _initSexLabSurvival()
+	If !isSexLabSurvivalReady()
+		Plugin_SLS = false
+		Return
+	EndIf
+	Bool wasOn = Plugin_SLS
+	String p = "SL Survival.esp"
+	Quest q = Game.GetFormFromFile(0x097F8F, p) as Quest                       ; _SLS_CumAddictQuest
+	GlobalVariable pool = Game.GetFormFromFile(0x097F90, p) as GlobalVariable     ; _SLS_CumAddictionPool
+	GlobalVariable hunger = Game.GetFormFromFile(0x097F91, p) as GlobalVariable   ; _SLS_CumAddictionHunger
+	GlobalVariable[] limits = new GlobalVariable[4]
+	limits[0] = Game.GetFormFromFile(0x098FC6, p) as GlobalVariable               ; _SLS_CumHunger0
+	limits[1] = Game.GetFormFromFile(0x098FC7, p) as GlobalVariable               ; _SLS_CumHunger1
+	limits[2] = Game.GetFormFromFile(0x098FC8, p) as GlobalVariable               ; _SLS_CumHunger2
+	limits[3] = Game.GetFormFromFile(0x098FC9, p) as GlobalVariable               ; _SLS_CumHunger3
+	_slsQuest = q
+	_slsPool = pool
+	_slsHunger = hunger
+	_slsLimits = limits
+	Plugin_SLS = q && pool && hunger && limits[0] && limits[1] && limits[2] && limits[3]
+	If !Plugin_SLS
+		WriteLog("ModuleHealth: SexLab Survival's cum addiction quest or a global was not found", 2)
+	ElseIf !wasOn
+		WriteLog("ModuleHealth: SL Survival.esp found")
 	EndIf
 EndFunction
 
@@ -222,12 +278,23 @@ Bool Function _encumberedOn()
 	Return config.isOn(config.module_encumbered)
 EndFunction
 
+Bool Function _cravingOn()
+	Return Plugin_SLS && config.isOn(config.module_craving)
+EndFunction
+
+; Cum addiction is switched on in SexLab Survival: also for the switch on the
+; Toggles page
+Bool Function canShowCraving()
+	Return Plugin_SLS && _slsQuest.IsRunning()
+EndFunction
+
 ;override
 Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_injury_prv = EMPTY
 	iBars.releaseIcon(slwGetModName(), INJURY_STATE)
 	_releaseDisease(iBars)
 	_releaseEncumbered(iBars)
+	_releaseCraving(iBars)
 	_diseaseCheckedAt = -1.0
 	If !target
 		Return
@@ -235,8 +302,8 @@ Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	If _injuryOn()
 		_loadInjuryIcon(iBars)
 	EndIf
-	; the disease and encumbered icons are loaded by the status update that
-	; finds something to show
+	; the disease, encumbered and craving icons are loaded by the status update
+	; that finds something to show
 EndEvent
 
 ;override
@@ -253,6 +320,9 @@ Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 	If (!target || !_encumberedOn()) && _encumberedLoaded
 		_releaseEncumbered(iBars)
 	EndIf
+	If (!target || !_cravingOn()) && _cravingTier > 0
+		_releaseCraving(iBars)
+	EndIf
 EndEvent
 
 Function _releaseDisease(slw_bars iBars)
@@ -265,6 +335,12 @@ Function _releaseEncumbered(slw_bars iBars)
 	_encumberedLoaded = false
 	_encumbered_prv = EMPTY
 	iBars.releaseIcon(slwGetModName(), ENCUMBERED_STATE)
+EndFunction
+
+Function _releaseCraving(slw_bars iBars)
+	_cravingTier = 0
+	_craving_prv = EMPTY
+	iBars.releaseIcon(slwGetModName(), CRAVING_STATE)
 EndFunction
 
 ;override
@@ -316,6 +392,33 @@ Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 			EndIf
 		EndIf
 	EndIf
+	If _cravingOn()
+		Int cravingCurr = 0
+		Int tierCurr = getCravingTier()
+		If tierCurr > 0
+			cravingCurr = getCravingStage()
+		EndIf
+		If cravingCurr == 0
+			If _cravingTier > 0
+				_releaseCraving(iBars)
+			EndIf
+		Else
+			If _cravingTier != tierCurr
+				If _cravingTier > 0
+					; a new tier has a badge, and so pictures, of its own
+					_releaseCraving(iBars)
+				EndIf
+				; claimed before the external load call, as above
+				_cravingTier = tierCurr
+				_craving_prv = EMPTY
+				_loadCravingIcon(iBars, tierCurr)
+			EndIf
+			If _craving_prv != cravingCurr
+				setIconStatus(iBars, CRAVING_STATE, cravingCurr)
+				_craving_prv = cravingCurr
+			EndIf
+		EndIf
+	EndIf
 EndEvent
 
 ; getDiseaseStage, reused for DISEASE_RECHECK seconds. Real time restarts at
@@ -359,6 +462,28 @@ Int Function getEncumberedStage(Actor target)
 		Return 1
 	EndIf
 	Return 0
+EndFunction
+
+; SexLab Survival's addiction tier: 0 not addicted (or switched off there),
+; 1 tolerant, 2 addict, 3 dump, 4 junkie
+Int Function getCravingTier()
+	If !canShowCraving()
+		Return 0
+	EndIf
+	Return clampInt((_slsPool.GetValue() / 100.0) as Int, 0, 4)
+EndFunction
+
+; Its hunger level: 0 satisfied, 1 peckish, 2 hungry, 3 starving, 4 ravenous
+Int Function getCravingStage()
+	Float hunger = _slsHunger.GetValue()
+	Int i = 0
+	While i < 4
+		If hunger < _slsLimits[i].GetValue()
+			Return i
+		EndIf
+		i += 1
+	EndWhile
+	Return 4
 EndFunction
 
 ; 0 healthy, 1 infected, 2 worsening, 3 severe: the worst stage of any
@@ -415,4 +540,9 @@ EndFunction
 Function _loadEncumberedIcon(slw_bars iBars)
 	String[] d = StringUtil.Split("Fine,Nearly Full,Encumbered", ",")
 	loadStageIcon(config, iBars, ENCUMBERED_STATE, 0, iconbasepath + "encumbered/encumbered", d)
+EndFunction
+
+Function _loadCravingIcon(slw_bars iBars, Int tier)
+	String[] d = StringUtil.Split("Satisfied,Peckish,Hungry,Starving,Ravenous", ",")
+	loadStageIcon(config, iBars, CRAVING_STATE, 0, iconbasepath + "craving" + tier + "/craving", d)
 EndFunction

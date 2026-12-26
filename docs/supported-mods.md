@@ -103,7 +103,7 @@ NPC support: **No** — all needs mods use player-only APIs. These icons show on
 
 ## Survival, hygiene and health (3.0.0)
 
-Stage icons, all of them, drawn in both [icon styles](customization.md#icon-styles) since 3.4.0. Survival Mode, Dirt and Blood, Just Blood and Combat Wound joined in 3.4.1; iNeed, Realistic Needs and Diseases and Frostfall in 4.0.4.
+Stage icons, all of them, drawn in both [icon styles](customization.md#icon-styles) since 3.4.0. Survival Mode, Dirt and Blood, Just Blood and Combat Wound joined in 3.4.1; iNeed, Realistic Needs and Diseases and Frostfall in 4.0.4; SexLab Survival in 4.0.5.
 
 Food, Thirst, Cold and Fatigue each show one mod, the first in this order that runs the need: SunHelm, Survival Mode, then iNeed and Realistic Needs and Diseases (food, thirst, fatigue) or Frostfall (cold). Frostfall with iNeed or Realistic Needs and Diseases fills all four.
 
@@ -266,6 +266,16 @@ NPC support: **No**.
 | **Encumbered** | *Since 4.0.* Nearly Full from 90% of what you can carry, Encumbered once you carry too much to run; not shown below that. Mods that change your carry weight are counted |
 
 NPC support: **No**.
+
+### SexLab Survival
+
+*Requires:* `SL Survival.esp`, with cum addiction switched on in its MCM
+
+| Icon | Description |
+|------|-------------|
+| **Craving** | *Since 4.0.5.* The mod's cum hunger: Peckish, Hungry, Starving, Ravenous, in step with its own messages. The dots are the addiction level: one for cum tolerant, two for cum addict, three for cum dump, four for cum junkie. Not shown while you are satisfied or not addicted |
+
+The mod works the hunger out once per game hour, and at once when you swallow. NPC support: **No** - the mod tracks the player only.
 
 ---
 

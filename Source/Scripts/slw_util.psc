@@ -17,7 +17,7 @@ Int Function GetVersion() Global
 EndFunction
 
 String Function GetVersionString() Global
-    Return "4.0.4"
+    Return "4.0.5"
 EndFunction
 
 String Function StringIfElse(Bool isTrue, String returnTrue, String returnFalse = "") Global
@@ -242,6 +242,10 @@ EndFunction
 
 Bool Function isFrostfallReady() Global
 	Return isDependencyReady("Frostfall.esp")
+EndFunction
+
+Bool Function isSexLabSurvivalReady() Global
+	Return isDependencyReady("SL Survival.esp")
 EndFunction
 
 Bool Function isJustBloodReady() Global
