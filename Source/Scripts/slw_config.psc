@@ -445,13 +445,14 @@ EndFunction
 
 ; --- Meter stack ---
 
+; slw_widget_controller.METER_COUNT too
 Int Function getMeterCount()
-	Return 9
+	Return 10
 EndFunction
 
 ; Meter numbers, which are also the stack's top-to-bottom order:
 ; 0 SLO VE willpower, 1 arousal, 2-5 Fill Her Up total / vaginal / anal /
-; oral, 6-8 Apropos2 wear and tear vaginal / anal / oral.
+; oral, 6-8 Apropos2 wear and tear vaginal / anal / oral, 9 milk.
 ; The meter's key in a settings preset. Each is one whole literal: JsonUtil's
 ; path functions match keys verbatim and case-sensitively, and Papyrus keeps
 ; one casing per string, so a key built from parts ("meter." + "arousal") can
@@ -474,6 +475,8 @@ String Function getMeterPresetKey(Int meter)
 		Return "meter.wt_anal"
 	ElseIf meter == 8
 		Return "meter.wt_oral"
+	ElseIf meter == 9
+		Return "meter.milk"
 	EndIf
 	Return "meter.willpower"
 EndFunction
@@ -481,7 +484,10 @@ EndFunction
 Function _ensureMeterToggles()
 	If !_meter_use
 		; off until switched on (3.0.0); saves that already hold the array keep it
-		_meter_use = Utility.CreateBoolArray(9, False)
+		_meter_use = Utility.CreateBoolArray(getMeterCount(), False)
+	ElseIf _meter_use.Length < getMeterCount()
+		; from a save with fewer meters: a new one starts off as well
+		_meter_use = Utility.ResizeBoolArray(_meter_use, getMeterCount(), False)
 	EndIf
 EndFunction
 
@@ -1772,6 +1778,7 @@ String Function editorMeters()
 	Bool wt = module_apropos_two.isInterfaceActive()
 	s += "|h=$SLW_Apropos2" + _editorMeter(6, wt, "$SLW_Meter_WT_Info") + _editorMeter(7, wt, "$SLW_Meter_WT_Info")
 	s += _editorMeter(8, wt, "$SLW_Meter_WT_Info")
+	s += "|h=$SLW_Milk" + _editorMeter(9, module_mme.isInterfaceActive(), "$SLW_Meter_Milk_Info")
 	Return s
 EndFunction
 
@@ -1798,8 +1805,10 @@ String Function meterLabelKey(Int meter)
 		Return "$SLW_Meter_wt_vaginal"
 	ElseIf meter == 7
 		Return "$SLW_Meter_wt_anal"
+	ElseIf meter == 8
+		Return "$SLW_Meter_wt_oral"
 	EndIf
-	Return "$SLW_Meter_wt_oral"
+	Return "$SLW_Meter_milk"
 EndFunction
 
 String Function editorNpc()

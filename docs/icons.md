@@ -141,7 +141,7 @@ Eye icon that fills as exposure / nudity rises.
 
 ### Milk: MME / SGO4 / MAL / OMania
 
-*Requires MilkModNEW.esp, SGO4IF.esp, Mammaries And Lactation.esp, or OMania.esp.*
+*Requires MilkModNEW.esp, SGO4IF.esp, Mammaries And Lactation.esp (2.0.0+), or OMania.esp.*
 
 
 #### Milk

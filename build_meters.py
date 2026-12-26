@@ -80,6 +80,7 @@ GLYPHS = {
     "wt_vaginal": ("vulva", None),
     "wt_anal": ("anus", None),
     "wt_oral": ("lips", None),
+    "milk": ("milk-carton", None),
 }
 # The names are art: both renderers center a text on its place and measure it
 # late or never, so a live text could not start at the bar's left end.
@@ -93,16 +94,18 @@ NAMES = {
     "wt_vaginal": "Vaginal wear",
     "wt_anal": "Anal wear",
     "wt_oral": "Oral wear",
+    "milk": "Milk",
 }
-# the labeled fills, left end to tip: willpower, arousal, cum, wear and tear
+# the labeled fills, left end to tip: willpower, arousal, cum, wear and tear, milk
 LABEL_COLORS = [
     ((74, 46, 136), (184, 150, 240)),
     ((116, 30, 80), (238, 106, 178)),
     ((112, 102, 84), (236, 228, 212)),
     ((122, 36, 36), (220, 92, 80)),
+    ((70, 90, 122), (210, 228, 250)),
 ]
-FAMILY = [0, 1, 2, 2, 2, 2, 3, 3, 3]        # by meter number
-PANEL_COLORS = [(150, 112, 226), (232, 92, 168), (228, 218, 198), (214, 92, 92)]     # same families
+FAMILY = [0, 1, 2, 2, 2, 2, 3, 3, 3, 4]     # by meter number
+PANEL_COLORS = [(150, 112, 226), (232, 92, 168), (228, 218, 198), (214, 92, 92), (190, 212, 240)]     # same families
 PANEL_TIPS = [None, (234, 171, 0), (198, 84, 25), (204, 0, 51)]      # below 25, from 25, 50 and 75
 LABEL_INK = (221, 216, 208)
 LABEL_TRACK = (16, 16, 18)
@@ -392,10 +395,12 @@ ROWS = [  # meter, percent, fill colour, icon colour, status icon
     ("arousal", 45, (255, 112, 192), (255, 140, 202), "sla/arousal/aroused4"),
     ("fhu_total", 88, (251, 245, 233), (251, 245, 233), "fhu/total/cum7"),
     ("wt_vaginal", 25, (255, 72, 72), (255, 114, 114), "apropos2/vaginal/vag2"),
+    ("milk", 60, (214, 232, 255), (253, 255, 245), "mme/milk/milk5"),
 ]
 CLASSIC_ROWS = ROWS[:2] + [
     ("fhu_oral", 88, (251, 245, 233), (251, 245, 233), "fhu/oral/cum7"),
     ("wt_oral", 25, (255, 72, 72), (255, 114, 114), "apropos2/oral/oral2"),
+    ROWS[4],
 ]
 
 
@@ -504,8 +509,8 @@ def draw_style(st, art, style, cx, cy, s, classic=False):
 def write_sheet(art, path, classic=False):
     up, s = 2, 60
     # style, name, width, half an icon's width more to the right for the bars
-    rows = [(210, [(1, "Slim bars", 290, 17), (2, "Segmented bars", 290, 17), (6, "Labeled bars", 290, 17), (7, "Panel bars", 290, 17)]),
-            (270, [(3, "Upright tubes", 420, 0), (4, "Rings", 320, 0), (5, "Numbers", 420, 0)])]
+    rows = [(248, [(1, "Slim bars", 290, 17), (2, "Segmented bars", 290, 17), (6, "Labeled bars", 290, 17), (7, "Panel bars", 290, 17)]),
+            (326, [(3, "Upright tubes", 420, 0), (4, "Rings", 320, 0), (5, "Numbers", 420, 0)])]
     st = Stage(sum(col[2] for col in rows[0][1]), sum(h for h, _ in rows), up)
     font = ImageFont.truetype("arial.ttf", 13 * up)
     y = 0

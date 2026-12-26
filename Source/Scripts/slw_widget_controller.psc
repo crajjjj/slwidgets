@@ -1495,6 +1495,8 @@ Int Property metersHoldSeconds = 10 Auto Hidden
 ; (ring, diamond); classic icons have none and are used themselves, see
 ; _iconsAreBare.
 Int Property metersStyle = 0 Auto Hidden
+; How many meters there are, slw_config.getMeterCount too
+Int Property METER_COUNT = 10 AutoReadOnly Hidden
 ; The bar styles (canTurnMeters) can stand: each row turned a quarter to the
 ; left, side by side, filling from the bottom, the icon under it and upright.
 Bool Property metersUpright = False Auto Hidden
@@ -1619,48 +1621,39 @@ Bool _willpowerShown = False
 Float _willpowerPreviewUntil = 0.0
 
 Function _ensureMeterArrays()
-	If !_meterBarId
-		_meterBarId = Utility.CreateIntArray(9, -1)
-	EndIf
-	If !_meterFillId
-		_meterFillId = Utility.CreateIntArray(9, -1)
-	EndIf
-	If !_meterOverId
-		_meterOverId = Utility.CreateIntArray(9, -1)
-	EndIf
-	If !_meterTextId
-		_meterTextId = Utility.CreateIntArray(9, -1)
-	EndIf
-	If !_meterGlowId
-		_meterGlowId = Utility.CreateIntArray(9, -1)
-	EndIf
-	If !_meterFillFrom
-		_meterFillFrom = Utility.CreateIntArray(9, 0)
-	EndIf
-	If !_meterIconId
-		_meterIconId = Utility.CreateIntArray(9, -1)
-	EndIf
-	If !_meterIconStage
-		_meterIconStage = Utility.CreateIntArray(9, -1)
-	EndIf
-	If !_meterIconX
-		_meterIconX = Utility.CreateIntArray(9, 0)
-	EndIf
-	If !_meterIconY
-		_meterIconY = Utility.CreateIntArray(9, 0)
-	EndIf
-	If !_meterDrawn
-		_meterDrawn = Utility.CreateIntArray(9, -1)
-	EndIf
-	If !_meterSeen
-		_meterSeen = Utility.CreateIntArray(9, -1)
-	EndIf
+	_meterBarId = _meterInts(_meterBarId, -1)
+	_meterFillId = _meterInts(_meterFillId, -1)
+	_meterOverId = _meterInts(_meterOverId, -1)
+	_meterTextId = _meterInts(_meterTextId, -1)
+	_meterGlowId = _meterInts(_meterGlowId, -1)
+	_meterFillFrom = _meterInts(_meterFillFrom, 0)
+	_meterIconId = _meterInts(_meterIconId, -1)
+	_meterIconStage = _meterInts(_meterIconStage, -1)
+	_meterIconX = _meterInts(_meterIconX, 0)
+	_meterIconY = _meterInts(_meterIconY, 0)
+	_meterDrawn = _meterInts(_meterDrawn, -1)
+	_meterSeen = _meterInts(_meterSeen, -1)
 	If !_meterChangedAt
-		_meterChangedAt = Utility.CreateFloatArray(9, 0.0)
+		_meterChangedAt = Utility.CreateFloatArray(METER_COUNT, 0.0)
+	ElseIf _meterChangedAt.Length < METER_COUNT
+		_meterChangedAt = Utility.ResizeFloatArray(_meterChangedAt, METER_COUNT, 0.0)
 	EndIf
 	If !_meterShown
-		_meterShown = Utility.CreateBoolArray(9, False)
+		_meterShown = Utility.CreateBoolArray(METER_COUNT, False)
+	ElseIf _meterShown.Length < METER_COUNT
+		_meterShown = Utility.ResizeBoolArray(_meterShown, METER_COUNT, False)
 	EndIf
+EndFunction
+
+; An array at full length: made, or widened when the save holds it from a
+; version with fewer meters
+Int[] Function _meterInts(Int[] values, Int fill)
+	If !values
+		Return Utility.CreateIntArray(METER_COUNT, fill)
+	ElseIf values.Length < METER_COUNT
+		Return Utility.ResizeIntArray(values, METER_COUNT, fill)
+	EndIf
+	Return values
 EndFunction
 
 ; The ids belong to a Flash stage that is gone (game load). Drop them without
@@ -1670,7 +1663,7 @@ Function _forgetMeters()
 	_ensureMeterArrays()
 	_metersGen += 1
 	Int i = 0
-	While i < 9
+	While i < METER_COUNT
 		_meterBarId[i] = -1
 		_meterFillId[i] = -1
 		_meterOverId[i] = -1
@@ -1705,7 +1698,7 @@ Function _destroyMeters()
 	_ensureMeterArrays()
 	Bool live = iBars && iBars.iWidgets && iBars.isReady()
 	Int i = 0
-	While i < 9
+	While i < METER_COUNT
 		If live
 			If _meterBarId[i] >= 0
 				iBars.iWidgets.destroy(_meterBarId[i])
@@ -1789,7 +1782,7 @@ Function _updateMeters()
 	If !PlayerRef
 		PlayerRef = Game.GetPlayer()
 	EndIf
-	Bool[] wanted = new Bool[9]
+	Bool[] wanted = Utility.CreateBoolArray(METER_COUNT, False)
 	Int mask = _wantedMeters(wanted)
 	If gen != _metersGen
 		Return
@@ -1831,10 +1824,11 @@ Int Function _wantedMeters(Bool[] wanted)
 	Bool slaLoaded = config.module_sla.isInterfaceActive()
 	Bool fhuLoaded = config.module_fhu.isInterfaceActive()
 	Bool wtLoaded = config.module_apropos_two.isInterfaceActive()
+	Bool milkLoaded = config.module_mme.isInterfaceActive()
 	Int mask = 0
 	Int bit = 1
 	Int i = 0
-	While i < 9
+	While i < METER_COUNT
 		Bool loaded = wtLoaded
 		If i == 0
 			loaded = sloveLoaded
@@ -1842,6 +1836,8 @@ Int Function _wantedMeters(Bool[] wanted)
 			loaded = slaLoaded
 		ElseIf i <= 5
 			loaded = fhuLoaded
+		ElseIf i == 9
+			loaded = milkLoaded
 		EndIf
 		If loaded && switches[i]
 			wanted[i] = True
@@ -1858,7 +1854,7 @@ EndFunction
 ; to SLO VE's scripts. Apropos2 only shares the wear and tear stage (0-8), so
 ; those meters move in eighths.
 Int[] Function _readMeters(Bool[] wanted)
-	Int[] v = Utility.CreateIntArray(9, 0)
+	Int[] v = Utility.CreateIntArray(METER_COUNT, 0)
 	If wanted[0]
 		v[0] = slw_interface_slove.getSloveWillpower(PlayerRef)
 	EndIf
@@ -1878,8 +1874,11 @@ Int[] Function _readMeters(Bool[] wanted)
 		v[7] = wear[1] * 100 / 8
 		v[8] = wear[2] * 100 / 8
 	EndIf
+	If wanted[9]
+		v[9] = config.module_mme.getMilkPercentFor(PlayerRef)
+	EndIf
 	i = 0
-	While i < 9
+	While i < METER_COUNT
 		If v[i] < 0
 			v[i] = 0
 		ElseIf v[i] > 100
@@ -1896,7 +1895,7 @@ EndFunction
 Bool Function _buildMeters(Bool[] wanted, Int gen)
 	Int rows = 0
 	Int i = 0
-	While i < 9
+	While i < METER_COUNT
 		If wanted[i]
 			rows += 1
 		EndIf
@@ -1923,7 +1922,7 @@ Bool Function _buildMeters(Bool[] wanted, Int gen)
 		y -= (rows - 1) * pitch / 2
 	EndIf
 	i = 0
-	While i < 9
+	While i < METER_COUNT
 		If wanted[i]
 			If !_buildMeterRow(i, style, x, y, gen)
 				Return False
@@ -2236,18 +2235,22 @@ String Function _meterArtName(Int meter)
 		Return "wt_vaginal"
 	ElseIf meter == 7
 		Return "wt_anal"
+	ElseIf meter == 8
+		Return "wt_oral"
 	EndIf
-	Return "wt_oral"
+	Return "milk"
 EndFunction
 
-; Which colors its drawn fills have: willpower, arousal, cum, wear and tear
+; Which colors its drawn fills have: willpower, arousal, cum, wear and tear, milk
 Int Function _meterFamily(Int meter)
 	If meter <= 1
 		Return meter
 	ElseIf meter <= 5
 		Return 2
+	ElseIf meter <= 8
+		Return 3
 	EndIf
-	Return 3
+	Return 4
 EndFunction
 
 ; How close a meter is to its bad end, 0-100: willpower counts down to it
@@ -2463,7 +2466,7 @@ Bool Function _drawMeters(Bool[] wanted, Int gen)
 	; willpower drains only in a scene, which is when its row is up
 	Bool inScene = wanted[0] && slw_interface_slove.isInScene(PlayerRef)
 	Int i = 0
-	While i < 9
+	While i < METER_COUNT
 		If gen != _metersGen
 			Return False
 		EndIf
@@ -2583,7 +2586,7 @@ Int Function _meterStage(Int meter, Int pct)
 			Return 0
 		EndIf
 		Return 1
-	ElseIf meter == 1
+	ElseIf meter == 1 || meter == 9
 		Return percentToState9NotStrict(pct)
 	ElseIf meter <= 5
 		Return percentToState9(pct)
@@ -2612,6 +2615,8 @@ String Function _meterIconPath(Int meter, Int stage)
 		base = "apropos2/vaginal/vag"
 	ElseIf meter == 7
 		base = "apropos2/anal/ass"
+	ElseIf meter == 9
+		base = "mme/milk/milk"
 	EndIf
 	Return base + stage
 EndFunction
@@ -2624,13 +2629,16 @@ Function _tintMeterFill(Int meter, Int id)
 		iBars.iWidgets.setRGB(id, 255, 112, 192)
 	ElseIf meter <= 5
 		iBars.iWidgets.setRGB(id, 251, 245, 233)
-	Else
+	ElseIf meter <= 8
 		iBars.iWidgets.setRGB(id, 255, 72, 72)
+	Else
+		iBars.iWidgets.setRGB(id, 214, 232, 255)
 	EndIf
 EndFunction
 
 ; Willpower purple; the others take the colors of their icons' stages:
-; arousal pink, cum cream, wear and tear red.
+; arousal pink, cum cream, wear and tear red. Milk is a cool white, to tell it
+; from cum.
 Function _colorMeter(Int meter, Int id)
 	If meter == 0
 		iBars.iWidgets.setMeterRGB(id, 200, 164, 255, 86, 50, 164, 255, 255, 255)
@@ -2638,8 +2646,10 @@ Function _colorMeter(Int meter, Int id)
 		iBars.iWidgets.setMeterRGB(id, 255, 112, 192, 128, 28, 88, 255, 255, 255)
 	ElseIf meter <= 5
 		iBars.iWidgets.setMeterRGB(id, 251, 245, 233, 128, 118, 100, 255, 255, 255)
-	Else
+	ElseIf meter <= 8
 		iBars.iWidgets.setMeterRGB(id, 255, 72, 72, 128, 16, 16, 255, 255, 255)
+	Else
+		iBars.iWidgets.setMeterRGB(id, 214, 232, 255, 84, 104, 140, 255, 255, 255)
 	EndIf
 EndFunction
 
@@ -2655,8 +2665,10 @@ Function _tintMeterIcon(Int meter, Int stage, Int id)
 		iBars.iWidgets.setRGB(id, 255, 140, 202)
 	ElseIf meter <= 5
 		iBars.iWidgets.setRGB(id, 251, 245, 233)
-	Else
+	ElseIf meter <= 8
 		iBars.iWidgets.setRGB(id, 255, 114, 114)
+	Else
+		iBars.iWidgets.setRGB(id, 253, 255, 245)
 	EndIf
 EndFunction
 
@@ -2754,11 +2766,11 @@ String Function _editorSlotName(Int slot)
 EndFunction
 
 Int Function _editorMeterRows()
-	Bool[] wanted = new Bool[9]
+	Bool[] wanted = Utility.CreateBoolArray(METER_COUNT, False)
 	Int mask = _wantedMeters(wanted)
 	Int rows = 0
 	Int i = 0
-	While i < 9
+	While i < METER_COUNT
 		If wanted[i]
 			rows += 1
 		EndIf

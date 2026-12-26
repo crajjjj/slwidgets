@@ -95,7 +95,7 @@ If you press the hotkey and nothing happens, check each of these conditions.
 
 - Confirm the dependent mod is actually running (not just installed). For example, SLA won't report values until SexLab itself is initialised.
 - Check the **Update interval** (SKSE menu → General). At 60 seconds, an icon update takes up to a minute to reflect, except for the changes SLA, Fill Her Up and Apropos2 SE 1.0020+ report, which show within a second or two.
-- For MAL (Mammaries and Lactation), values are one tick behind by design — this is normal.
+- Mammaries And Lactation (MAL) needs version 2.0.0 or newer. The dependency check shows **Not Found** for an older one, and its milk is not shown.
 
 ---
 

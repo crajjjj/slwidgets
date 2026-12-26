@@ -1,6 +1,7 @@
 #include "Bars.h"
 #include "Bridge.h"
 #include "Env.h"
+#include "Mal.h"
 #include "Menu.h"
 #include "Natives.h"
 #include "PositionsPage.h"
@@ -104,6 +105,10 @@ SKSEPluginLoad(const LoadInterface* a_skse)
 
 	if (const auto* papyrus = GetPapyrusInterface(); !papyrus || !papyrus->Register(Natives::Register)) {
 		log::warn("the slw_bridge natives are not registered: the icon spacing cannot be set");
+	}
+
+	if (const auto* papyrus = GetPapyrusInterface(); !papyrus || !papyrus->Register(Mal::Register)) {
+		log::warn("the Mammaries And Lactation natives are not registered: no milk from that mod");
 	}
 
 	if (const auto* papyrus = GetPapyrusInterface(); !papyrus || !papyrus->Register(Bars::Register)) {

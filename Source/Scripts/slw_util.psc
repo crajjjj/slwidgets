@@ -17,7 +17,7 @@ Int Function GetVersion() Global
 EndFunction
 
 String Function GetVersionString() Global
-    Return "4.0.1"
+    Return "4.0.2"
 EndFunction
 
 String Function StringIfElse(Bool isTrue, String returnTrue, String returnFalse = "") Global
@@ -162,8 +162,9 @@ Bool Function isSGO4Ready() Global
 	Return !isDependencyReady("dse-soulgem-oven.esp") && isDependencyReady("SGO4IF.esp")
 EndFunction
 
+; 2.0.0 or newer: the first version with a working API, which is its DLL's
 Bool Function isMALReady() Global
-	Return  isDependencyReady("Mammaries And Lactation.esp")
+	Return isDependencyReady("Mammaries And Lactation.esp") && slw_bridge.hasMal()
 EndFunction
 
 Bool Function isCurseOfLifeReady() Global

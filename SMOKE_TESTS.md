@@ -71,15 +71,16 @@ Pre-release checklist. Each scenario should be verified in-game or by code inspe
 | # | P | Scenario | Expected | Scripts |
 |---|---|----------|----------|---------|
 | 7.1 | P0 | MME detected | `Plugin_MME = true`, milk icon loaded | slw_module_mme |
-| 7.2 | P0 | Milk icon state updates | `getMilkLevel()` combines all active sources, `percentToState9NotStrict` maps to 0–8 | slw_module_mme |
-| 7.3 | P0 | MME + MAL combined | Both milk values summed in `getMilkLevel()`, single icon reflects total | slw_module_mme |
-| 7.4 | P1 | MAL event registration | `MAL_ReturnPlayerStoredMilk` and `MAL_ReturnPlayerMilkLimit` events registered | slw_module_mme |
-| 7.5 | P1 | MAL values one tick behind | First tick after reload shows 0 (cache cleared in `onWidgetReload`), correct values on second tick | slw_module_mme |
+| 7.2 | P0 | Milk icon state updates | `getMilkPercentFor()` combines all active sources, `percentToState9NotStrict` maps to 0-8 | slw_module_mme |
+| 7.3 | P1 | MME + MAL combined | Both milk values summed in `getMilkPercentFor()`, single icon reflects total | slw_module_mme |
+| 7.4 | P0 | MAL 2.0.0, player lactating | `SLWidgetsMenu.log` says "Mammaries And Lactation 2.0.0 connected", MCM Maintenance shows OK, the milk icon stands at the stage of stored milk / limit and follows a milking within one interval | slw_module_mme, Mal.cpp |
+| 7.5 | P1 | MAL 2.0.0, NPC slot with Milk on | An NPC MAL tracks shows her own milk; one it does not track stays at Empty, no Papyrus errors | slw_module_mme, Mal.cpp |
 | 7.6 | P1 | Lactacid icon (MME only) | Lactacid toggle only active when `Plugin_MME` is true (not SGO4/MAL) | slw_module_mme |
 | 7.7 | P1 | SGO4 milk | `getMilkCur`/`getMilkMax` via interface, summed with other sources | slw_module_mme |
 | 7.8 | P2 | Division by zero guard | `milkMax <= 0` sets `milkMax = 1`, same for lactacid | slw_module_mme |
 | 7.9 | P1 | OMania milk | While `OMania.IsLactating`, `GetPressure` x 100 drives the milk icon (past 1.0 = the top stage), player and NPC slots; beside MME/SGO4/MAL the fuller of the two shows, never a sum; lactacid stays MME-only | slw_module_mme |
-| 7.10 | P1 | MAL after a reload | Save, reload: the MAL return events are registered again in `initInterface` (SKSE drops mod event registrations on load), so the player's milk icon follows MAL instead of sitting at Empty | slw_module_mme |
+| 7.10 | P1 | MAL removed, or an older version, in a save that had it | Maintenance shows Not Found, no unbound native errors each tick; the milk icon follows the other milk mods or is gone | slw_module_mme (`Plugin_MAL` asked on every load) |
+| 7.11 | P1 | A 4.0.1 save with MAL 1.x events registered, updated to 4.0.2 and MAL 2.0.0 | Loads without errors, the milk icon works | slw_module_mme |
 
 ## 8. Module: Pregnancy
 
@@ -215,7 +216,7 @@ Pre-release checklist. Each scenario should be verified in-game or by code inspe
 | # | P | Issue | Location | Impact |
 |---|---|-------|----------|--------|
 | 16.1 | P1 | **FM3 SpermCount type mismatch** — FM Tweaks mod changes `SpermCount` array from float to int, `hasFMSperm()` may fail silently | slw_interface_fm, slw_module_pregnancy:402 | Cum inflation icon may not show with FM Tweaks |
-| 16.2 | P2 | **MAL cache zero on reload** — `onWidgetReload` zeros `_mal_milk_cur`/`_mal_milk_max`, milk shows empty for one tick | slw_module_mme:78-79 | Brief visual glitch on widget reload |
+| 16.2 | P2 | **MAL milk is polled** - MAL 2.0.0 sends no event when milk changes, so the icon and meter follow on the update tick | slw_module_mme | Up to one interval late |
 | 16.3 | P2 | **Lactacid only with MME** — Lactacid toggle requires `Plugin_MME`, not `isInterfaceActive()` — SGO4/MAL users can't see lactacid even if MME is also present (intentional — only MME has lactacid) | slw_module_mme:86 | By design |
 | 16.4 | P2 | **Pregnancy mod priority** — FM3/HP/BF are in an `elseif` chain — only first detected handles icons | slw_module_pregnancy:242-248 | Users with multiple pregnancy mods only see first one's icons |
 | 16.5 | P2 | **SGO4 gems color uniform** — All 6 gem icon slots get same color based on total percent, not per-gem | slw_module_pregnancy:729-772 | Visual only — all gem stages same color |
@@ -247,7 +248,7 @@ Added in 2.3.0, never run in game when written. Player only. Values are read onc
 
 | # | P | Scenario | Expected | Scripts |
 |---|---|----------|----------|---------|
-| 18.1 | P0 | SLA, FHU and Apropos2 installed, existing save updated to 2.3.0 | Meters page lists all 9 meter switches enabled (willpower greyed out without SLO VE); within one interval the arousal, FHU and W&T meters appear stacked at the right edge, half way down, each with its icon to the left, then fade out after ~10 s (fade mode, first read counts as a change). Willpower's row stays empty outside a scene | slw_menu, slw_widget_controller |
+| 18.1 | P0 | SLA, FHU and Apropos2 installed, existing save updated to 2.3.0 | Meters page lists the 9 meter switches of these mods enabled (willpower greyed out without SLO VE); within one interval the arousal, FHU and W&T meters appear stacked at the right edge, half way down, each with its icon to the left, then fade out after ~10 s (fade mode, first read counts as a change). Willpower's row stays empty outside a scene | slw_menu, slw_widget_controller |
 | 18.2 | P0 | Fade mode: `slainc` or a SexLab scene raising arousal | The arousal meter fades in at the new value, the heart icon at the matching stage, and fades out ~10 s later (up to one interval more) | slw_widget_controller, slw_module_sla |
 | 18.3 | P0 | Fade mode: an orgasm with FHU inflation | The FHU meters that changed fade in; the unchanged ones stay hidden in their own rows | slw_widget_controller, slw_module_fhu |
 | 18.4 | P1 | Apropos2 W&T rises one stage | That W&T meter fades in one eighth further, its icon one stage up | slw_module_apropos_two, slw_interface_appr2 |
@@ -260,7 +261,7 @@ Added in 2.3.0, never run in game when written. Player only. Values are read onc
 | 18.11 | P1 | Save a settings preset, change meter switches, the mode, X, Y and size, load the preset | Switches, mode, place and size all come back; the stack is redrawn at the saved place and shown for 30 s; exactly one stack on screen | slw_config (`_loadMeterSettings`) |
 | 18.11b | P2 | Load a preset saved before 2.3.0 (no meter keys) | Nothing on the Meters page changes except the willpower switch, which presets carried before | slw_config |
 | 18.12 | P2 | Status icons switched off, meters on | Meters still update (they read the mods themselves, not the icons) | slw_widget_controller |
-| 18.13 | P2 | Three NPCs tracked at the default anchors | Check overlap of NPC slot 3 (y 390) with the stack (y ~230-490 with all nine rows); move either if they collide | layout |
+| 18.13 | P2 | Three NPCs tracked at the default anchors | Check overlap of NPC slot 3 (y 390) with the stack (y ~230-490 with nine rows, taller with all ten); move either if they collide | layout |
 | 18.14 | P0 | In a scene: `slovetest willpower 40`, fade mode, nothing else changing | Willpower row (top) comes up at 40% with the brain and STAYS up for the whole scene; other rows fade as usual | slw_widget_controller (meter 0) |
 | 18.15 | P1 | Always Show Meters on, outside a scene | Every row up except willpower, which stays hidden until a scene | slw_widget_controller |
 | 18.16 | P1 | Fade mode, FHU absorbing or arousal slowly wearing off | The meter shows again only every 5 points (or on an icon stage change), not continuously | `_drawMeters` (`METER_CHANGE_MIN`) |
@@ -281,6 +282,8 @@ Added in 2.3.0, never run in game when written. Player only. Values are read onc
 | 18.31 | P1 | Save and load with upright bars; save a settings preset, switch upright off, load the preset | One upright stack after the load; the preset turns it upright again. A preset without the key changes nothing | `meters.upright` |
 | 18.32 | P0 | Classic icons installed (4.0.1): tubes, then rings; raise arousal and a cum pool through a few stages | The icon under each tube and inside each ring is the one the status bar shows and changes stage with it; inside a ring it does not touch the arc. The brain is the Classic one | `_iconsAreBare`, `_loadMeterIcon` |
 | 18.33 | P1 | Ring or Diamond icons installed: tubes, then rings | The meters' own plain symbols, no icon frame inside a ring | IconStyle.json |
+| 18.34 | P0 | A 4.0.1 save with meters on, updated to 4.0.2 | The same meters are up as before, one stack, no Papyrus errors; Meters page has a Milk section with its switch off | `_ensureMeterArrays`, `_ensureMeterToggles` |
+| 18.35 | P0 | Milk meter on with MME, SGO4, MAL or OMania; go through the eight styles | The last row of the stack, cool white, with the milk icon at the stage of the status icon (a carton symbol in tubes and rings with Ring or Diamond icons); follows the milk within one interval | slw_module_mme (`getMilkPercentFor`), slw_widget_controller |
 
 ## 19. Event-driven refresh
 

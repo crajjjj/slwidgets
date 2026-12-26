@@ -22,7 +22,8 @@ int EMPTY = -1
 int[] milk_state_prv
 int[] lactacid_state_prv
 
-;MAL cached values (populated via return events)
+;MAL 1.x answered through events that filled these. Unused since 4.0.2 (its
+;API answers at once); kept so the saves that hold them load clean.
 float _mal_milk_cur = 0.0
 float _mal_milk_max = 0.0
 
@@ -48,8 +49,6 @@ Function resetInterface()
 	Plugin_SGO4 = false
 	Plugin_MAL = false
 	Plugin_OMania = false
-	_mal_milk_cur = 0.0
-	_mal_milk_max = 0.0
 EndFunction
 
 ;override
@@ -76,16 +75,14 @@ Function initInterface()
 		Plugin_SGO4 = false
 		_sgo4_db = none
 	endif
-	If (!Plugin_MAL && isMALReady())
+	; asked on every load: a save can come back without MAL, or with an old one
+	Bool mal = isMALReady()
+	If mal && !Plugin_MAL
 		WriteLog("ModuleMilk: Mammaries And Lactation found")
-		Plugin_MAL = true
-	endif
-	; a mod event registration does not survive a game load, so it is renewed
-	; on every load, not only when MAL is first found
-	If Plugin_MAL
-		RegisterForModEvent("MAL_ReturnPlayerStoredMilk", "OnMALReturnPlayerStoredMilk")
-		RegisterForModEvent("MAL_ReturnPlayerMilkLimit", "OnMALReturnPlayerMilkLimit")
+	ElseIf !mal && Plugin_MAL
+		WriteLog("ModuleMilk: Mammaries And Lactation not used: removed, or older than 2.0.0")
 	EndIf
+	Plugin_MAL = mal
 	; slw_config detects it once per load, so a save that kept the plugin but
 	; lost the DLL stops calling unbound natives
 	Bool om = config.OManiaReady
@@ -103,23 +100,11 @@ Function initInterface()
 	endif
 EndFunction
 
-Event OnMALReturnPlayerStoredMilk(Float value)
-	_mal_milk_cur = value
-EndEvent
-
-Event OnMALReturnPlayerMilkLimit(Float value)
-	_mal_milk_max = value
-EndEvent
-
 ;override
 Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	_ensurePrvArrays()
 	milk_state_prv[slot] = EMPTY
 	lactacid_state_prv[slot] = EMPTY
-	If slot == 0
-		_mal_milk_cur = 0.0
-		_mal_milk_max = 0.0
-	EndIf
 	String milkName = getIconNameForSlot(MILK_STATE, slot)
 	String lactName = getIconNameForSlot(LACTACID_STATE, slot)
 	iBars.releaseIcon(slwGetModName(), milkName)
@@ -160,11 +145,8 @@ Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	if !target
 		return
 	endif
-	if slot == 0 && Plugin_MAL && config.isOnForSlot(config.module_mme_milk, slot, config.MOD_MME_MILK)
-		_requestMALUpdate()
-	endif
 	if (config.isOnForSlot(config.module_mme_milk, slot, config.MOD_MME_MILK) && isInterfaceActive())
-		int milk_state_curr = getMilkLevel(target, slot)
+		int milk_state_curr = percentToState9NotStrict(getMilkPercentFor(target))
 		if milk_state_prv[slot] == EMPTY || milk_state_prv[slot] != milk_state_curr
 			setIconStatus(iBars, getIconNameForSlot(MILK_STATE, slot), milk_state_curr )
 			milk_state_prv[slot] = milk_state_curr
@@ -180,7 +162,9 @@ Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	endIf
 EndEvent
 
-Int Function getMilkLevel(Actor a, Int slot)
+; How full of milk an actor is, for the icon and the meter alike. Past 100 when a
+; mod lets her overfill.
+Int Function getMilkPercentFor(Actor a)
 	float milkCur
 	float milkMax
 	if Plugin_MME
@@ -191,10 +175,10 @@ Int Function getMilkLevel(Actor a, Int slot)
 		milkCur = milkCur + getMilkCur(_sgo4_db, a)
 		milkMax = milkMax + getMilkMax(_sgo4_db, a)
 	endif
-	; MAL is queried via player-targeted mod events — only valid for slot 0
-	if slot == 0 && Plugin_MAL
-		milkCur = milkCur + _mal_milk_cur
-		milkMax = milkMax + _mal_milk_max
+	if Plugin_MAL
+		Float[] mal = slw_bridge.GetMalMilk(a)
+		milkCur = milkCur + mal[0]
+		milkMax = milkMax + mal[1]
 	endif
 	if milkMax <= 0
 		milkMax = 1
@@ -208,14 +192,7 @@ Int Function getMilkLevel(Actor a, Int slot)
 			percent = omPercent
 		endif
 	endif
-	return percentToState9NotStrict(percent)
-EndFunction
-
-Function _requestMALUpdate()
-	int eh = ModEvent.Create("MAL_GetPlayerStoredMilk")
-	ModEvent.Send(eh)
-	eh = ModEvent.Create("MAL_GetPlayerMilkLimit")
-	ModEvent.Send(eh)
+	return percent
 EndFunction
 
 Int Function getLactacidLevel(Actor a)

@@ -111,6 +111,7 @@ One switch per meter, grouped by mod, in the order they stack; a switch is greye
 | **Arousal Meter Enabled** | `SexLabAroused.esm` | SexLab Aroused arousal |
 | **FHU Total / Vaginal Pool / Anal Pool / Oral Pool Meter Enabled** | `sr_FillHerUp.esp` | Fill Her Up pools |
 | **Vaginal / Anal / Oral W&T Meter Enabled** | `Apropos2.esp` | Apropos2 wear and tear |
+| **Milk Meter Enabled** | MME, SGO4, MAL, or OMania | How full of milk the player is, like the milk icon (since 4.0.2) |
 
 A change rebuilds the stack within a second or two, and it then shows whole for half a minute so you can see where it sits.
 

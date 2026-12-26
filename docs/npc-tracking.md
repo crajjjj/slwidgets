@@ -135,8 +135,7 @@ NPC slot assignments (which actor is in which slot) persist across saves. On gam
 | SLA Exposure | Yes | Yes |
 | Apropos2 W&T | Yes | Yes |
 | FHU Cum | Yes | Yes |
-| MME / SGO4 / OMania Milk | Yes | Yes |
-| MAL Milk | Yes | No |
+| MME / SGO4 / MAL / OMania Milk | Yes | Yes |
 | Needs (PAF/MiniNeeds/AlivePeeing/Private Needs) | Yes | No |
 | SexLab-Parasites | Yes | Yes |
 | Pregnancy (all mods) | Yes | Yes |

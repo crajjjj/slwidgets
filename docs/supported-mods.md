@@ -65,9 +65,9 @@ At least one of the milk mods below must be installed for milk icons to appear.
 
 | Plugin | Notes |
 |--------|-------|
-| `MilkModNEW.esp` | Milk Mod Economy — NPC support |
-| `SGO4IF.esp` | Soul Gem Oven 4 Integration Fork 1.12+ — NPC support |
-| `Mammaries And Lactation.esp` | MAL — **player only** (event-based API) |
+| `MilkModNEW.esp` | Milk Mod Economy. NPC support |
+| `SGO4IF.esp` | Soul Gem Oven 4 Integration Fork 1.12+. NPC support |
+| `Mammaries And Lactation.esp` | MAL **2.0.0+** (with its `MammariesAndLactation.dll`): stored milk against the most she can hold, overfull shows as the top stage. NPC support for every actor MAL tracks. Older versions are not read since SL Widgets 4.0.2 |
 | `OMania.esp` | OMania 4.0.3+ (with its `OMania.dll`): lactation pressure, overfilled shows as the top stage. NPC support. It reports a fill fraction rather than an amount, so beside another milk mod the fuller of the two shows |
 
 | Icon | Description |
@@ -75,7 +75,9 @@ At least one of the milk mods below must be installed for milk icons to appear.
 | **Milk** | Milk carton icon, 9 stages tracking current milk level |
 | **Lactacid** | Potion icon, 9 stages tracking lactacid (MME only) |
 
-NPC support: **Milk icon**: Yes (via MME, SGO4 or OMania, not MAL). **Lactacid icon**: Yes (MME only).
+MME, SGO4 and MAL together show their milk added up. The player's milk can also be a bar in the [meter stack](#meter-stack) (since 4.0.2).
+
+NPC support: **Milk icon**: Yes. **Lactacid icon**: Yes (MME only).
 
 ---
 
@@ -309,7 +311,7 @@ NPC support: **No** - the bar is for the player.
 
 ## Meter stack
 
-*Requires:* any of SLO VE, SexLab Aroused, Fill Her Up, Apropos2
+*Requires:* any of SLO VE, SexLab Aroused, Fill Her Up, Apropos2, or a milk mod (MME, SGO4, MAL, OMania)
 
 One iWant Widgets meter per value, stacked at the right edge of the screen, half way down, with one position and one size for the whole stack. On top sits the [SLO VE willpower bar](#slo-ve-willpower-bar); below it the same values as some of the stage icons above, each with that value's status icon beside it, at the same stage it shows in the status bar (so a custom icon pack changes it too).
 
@@ -320,6 +322,7 @@ One iWant Widgets meter per value, stacked at the right edge of the screen, half
 | **FHU Total** | Fill Her Up | The combined cum pool, in percent of the max inflation |
 | **FHU Vaginal / Anal / Oral Pool** | Fill Her Up | How full that pool is |
 | **Vaginal / Anal / Oral W&T** | Apropos2 | The wear and tear stage. Apropos2 only shares the stage (0-8), so these bars move in eighths |
+| **Milk** (4.0.2) | MME, SGO4, MAL, OMania | How full of milk the player is, the same value as the milk icon |
 
 How they show is one switch on the SKSE menu's [Meters](position-editor.md#meters) page (willpower keeps its own rule):
 
@@ -341,9 +344,9 @@ NPC support: **No** - the meters are for the player. NPCs keep their status icon
 | SexLab Aroused (SLA/SLAX/SLAM) | 2 | — | Yes |
 | Apropos2 | 3 | — | Yes |
 | Fill Her Up (Baka) | 4 | — | Yes |
-| Milk Mod Economy (MME) | 2 | — | Yes |
-| Soul Gem Oven 4 (SGO4) | 1 | — | Yes |
-| Mammaries and Lactation (MAL) | 1 | — | Player only |
+| Milk Mod Economy (MME) | 2 | - | Yes |
+| Soul Gem Oven 4 (SGO4) | 1 | - | Yes |
+| Mammaries And Lactation (MAL) 2.0.0+ | 1 | - | Yes |
 | PAF / MiniNeeds / AlivePeeing / Private Needs | 1–2 | — | Player only |
 | SexLab-Parasites | — | 2 | Yes |
 | HentaiPregnancy | — | Up to 5 | Yes |
@@ -357,4 +360,4 @@ NPC support: **No** - the meters are for the player. NPCs keep their status icon
 | SLDefeat | - | 1 | Player only |
 | SLO VE | a willpower bar, not an icon | - | Player only |
 
-SexLab Aroused (arousal), Fill Her Up and Apropos2 also have bars in the [meter stack](#meter-stack), with the SLO VE willpower bar, player only.
+SexLab Aroused (arousal), Fill Her Up, Apropos2 and the milk mods also have bars in the [meter stack](#meter-stack), with the SLO VE willpower bar, player only.

@@ -277,3 +277,15 @@ Int Function GetIWantIconState(Quest bars, Int icon) Global Native
 ; One number per iWant bar that changes when its place, shape, icon size, Skip
 ; Hidden Icons, seated icons or (a line) icon step change. None when unreadable.
 Int[] Function GetIWantBarSignatures(Quest bars) Global Native
+
+; Mammaries And Lactation 2.0.0+, through the C++ API of its DLL. The natives
+; came with the 4.0.2 DLL.
+Bool Function hasMal() Global
+	Return SKSE.GetPluginVersion("SLWidgetsMenu") >= 0x04000020 && HasMalApi()
+EndFunction
+
+Bool Function HasMalApi() Global Native
+
+; [0] the milk an actor stores, [1] the most she can hold; both 0 for an actor
+; MAL does not track. Ask hasMal() first.
+Float[] Function GetMalMilk(Actor target) Global Native

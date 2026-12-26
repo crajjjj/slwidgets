@@ -75,7 +75,7 @@ None of these are required. SL Widgets detects them at runtime and silently skip
 - Fill Her Up (Baka)
 - Milk Mod Economy (MME)
 - Soul Gem Oven 4 (SGO4)
-- Mammaries and Lactation (MAL)
+- Mammaries And Lactation (MAL) 2.0.0+
 - HentaiPregnancy
 - BeeingFemale
 - EggFactory

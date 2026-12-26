@@ -12,7 +12,7 @@ Full docs, icon previews, custom packs and guides: https://crajjjj.github.io/slw
 - Two icon mechanics: 9-stage gauges that fill with a mod's value (arousal, milk, cum, wear & tear, needs) and condition toggles that pop in/out (pregnancy, parasites, defeat)
 - NPC tracking: watch up to 8 NPCs alongside the player: aim at an NPC, press a hotkey, and they get their own icon set and a floating name label
 - Broad mod support: SexLab Aroused, Apropos2, Fill Her Up, MME / SGO4 / MAL, the major pregnancy frameworks, and more
-- Meters: SLO VE willpower, arousal, the Fill Her Up pools and Apropos2 wear & tear as one stack at the right edge of the screen, in eight styles since 4.0 (bars, segmented, tubes, rings, plain numbers and more, lying or upright), always shown or fading in when a value changes; each meter is switched on in the SKSE menu
+- Meters: SLO VE willpower, arousal, the Fill Her Up pools, Apropos2 wear & tear and milk (4.0.2) as one stack at the right edge of the screen, in eight styles since 4.0 (bars, segmented, tubes, rings, plain numbers and more, lying or upright), always shown or fading in when a value changes; each meter is switched on in the SKSE menu
 - Survival and body status (3.0): SunHelm food, thirst, cold and fatigue, or Survival Mode hunger, cold and exhaustion (stock or Survival Mode Improved, 3.4.1); Bathing in Skyrim Renewed dirtiness and Wet Function (Redux or NG) wetness; Dirt and Blood dirt and blood or Just Blood bloodstains (3.4.1); SPH pubic and armpit hair; BeeingFemale baby health; Stress and Fear; Blade and Blunt injuries; Combat Wound wounds (3.4.1); diseases (SunHelm Diseases stages); carried weight (4.0)
 - Three icon styles: the ring set (3.0), every icon in the same style, white to red as a value worsens; the Classic icons from before 3.0, now for every set; or the Diamond icons (3.4.5), each a badge on a diamond. Pick one in the installer
 - Custom icon packs: restyle any icon set; grab one from the download section
@@ -55,7 +55,7 @@ Soft dependencies — install only the ones you use
 - Apropos2 SE (ESL/ESP)
 - Fill Her Up — Baka Edition 1.90+
 - Milk Mod Economy
-- Mammaries And Lactation (MAL)
+- Mammaries And Lactation (MAL) 2.0.0+
 - SGO4 IF 1.12+ (merged builds only — the old base-mod layout is not supported)
 - SexLab Parasites
 - Fertility Mode v3 Fixes and Tweaks / FM Reloaded

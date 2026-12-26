@@ -112,7 +112,7 @@ stage_row("fhu_anal", "fhu/anal", "cum", 9, "Cum — anal pool")
 stage_row("fhu_oral", "fhu/oral", "cum", 9, "Cum — oral pool")
 
 h(3, "Milk: MME / SGO4 / MAL / OMania")
-para("*Requires MilkModNEW.esp, SGO4IF.esp, Mammaries And Lactation.esp, or OMania.esp.*")
+para("*Requires MilkModNEW.esp, SGO4IF.esp, Mammaries And Lactation.esp (2.0.0+), or OMania.esp.*")
 stage_row("mme_milk", "mme/milk", "milk", 9, "Milk")
 stage_row("mme_lact", "mme/lactacid", "lact", 9, "Lactacid", "MME only.")
 
