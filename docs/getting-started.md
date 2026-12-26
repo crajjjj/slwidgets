@@ -96,6 +96,7 @@ None of these are required. SL Widgets detects them at runtime and silently skip
 - Dirt and Blood - Dynamic Visual Effects 2.2+
 - Wet Function Redux or WetFunction NG
 - SPH - Skyrim Pubic Hair 2.0+
+- YPS Immersive Fashion 6.9.2 (hair)
 - Stress and Fear
 - Blade and Blunt 4.0+
 - Just Blood - Dirt and Blood Lite

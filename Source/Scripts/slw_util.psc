@@ -17,7 +17,7 @@ Int Function GetVersion() Global
 EndFunction
 
 String Function GetVersionString() Global
-    Return "4.0.5"
+    Return "4.0.6"
 EndFunction
 
 String Function StringIfElse(Bool isTrue, String returnTrue, String returnFalse = "") Global
@@ -207,6 +207,11 @@ EndFunction
 
 Bool Function isSPHReady() Global
 	Return isDependencyReady("SPH - Skyrim Pubic Hair.esp")
+EndFunction
+
+; YPS Immersive Fashion
+Bool Function isYPSReady() Global
+	Return isDependencyReady("yps-ImmersivePiercing.esp")
 EndFunction
 
 Bool Function isStressFearReady() Global

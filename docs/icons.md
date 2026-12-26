@@ -296,9 +296,9 @@ New in 3.4.1. Clean, then Just Blood's four stains; also per NPC slot.
 </div>
 
 
-#### Pubic hair (SPH)
+#### Pubic hair (SPH, YPS)
 
-SPH's six stages.
+SPH's six stages; since 4.0.6 also YPS Immersive Fashion's.
 
 <div class="icon-grid" markdown>
 
@@ -310,9 +310,9 @@ SPH's six stages.
 </div>
 
 
-#### Armpit hair (SPH)
+#### Armpit hair (SPH, YPS)
 
-SPH's seven stages.
+SPH's seven stages; since 4.0.6 also YPS Immersive Fashion's.
 
 <div class="icon-grid" markdown>
 
@@ -320,6 +320,20 @@ SPH's seven stages.
 <figure class="icon-cell"><img src="../assets/icons/sph_armpit_2.png" alt="sph_armpit stage 2"><figcaption>2</figcaption></figure>
 <figure class="icon-cell"><img src="../assets/icons/sph_armpit_4.png" alt="sph_armpit stage 4"><figcaption>4</figcaption></figure>
 <figure class="icon-cell"><img src="../assets/icons/sph_armpit_6.png" alt="sph_armpit stage 6"><figcaption>6</figcaption></figure>
+
+</div>
+
+
+#### Hair length (YPS)
+
+New in 4.0.6. Head hair: Bald, Stubble, Cropped, Chin, Neck, Shoulder, Back, Hip, Thigh and longer.
+
+<div class="icon-grid" markdown>
+
+<figure class="icon-cell"><img src="../assets/icons/yps_hair_0.png" alt="yps_hair stage 0"><figcaption>0</figcaption></figure>
+<figure class="icon-cell"><img src="../assets/icons/yps_hair_3.png" alt="yps_hair stage 3"><figcaption>3</figcaption></figure>
+<figure class="icon-cell"><img src="../assets/icons/yps_hair_5.png" alt="yps_hair stage 5"><figcaption>5</figcaption></figure>
+<figure class="icon-cell"><img src="../assets/icons/yps_hair_8.png" alt="yps_hair stage 8"><figcaption>8</figcaption></figure>
 
 </div>
 

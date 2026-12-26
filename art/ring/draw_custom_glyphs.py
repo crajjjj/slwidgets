@@ -6,7 +6,7 @@ Each file has the shape of a game-icons file (512 viewBox, background square
 first, white glyph after) so build_icons.py loads them like any other glyph.
 Evenodd fill makes the inner shapes holes. The glyphs: vulva, anus, ovum,
 belly (pregnant torso), sperm, sun-simple, snowflake-simple, the hair
-stages pubic-0..5 and armpit-0..6, blood (a splatter), wound (three claw
+stages pubic-0..5, armpit-0..6 and hair-0..8 (head hair), blood (a splatter), wound (three claw
 slashes), goblet (with a drop falling into it) and the badges dots-1..4.
 """
 import math
@@ -256,6 +256,61 @@ ARMPIT_STAGES = [
 ]
 for i, make in enumerate(ARMPIT_STAGES):
     write_raw(f"armpit-{i}", raised_arm() + make())
+
+
+# --- head hair (4.0.6): one glyph per length, drawn full like the body hair. A
+# head and shoulders in outline, a translucent body vanished into the plate of
+# the diamond style; the hair solid, with a gap cut around it (a mask) so it
+# stays apart from the shoulders behind it.
+FACE = "M256,46 C304,46 324,86 324,128 C324,176 292,214 256,214 C220,214 188,176 188,128 C188,86 208,46 256,46 Z"
+JAW = "M190,140 C190,180 222,214 256,214 C290,214 322,180 322,140"
+SHOULDERS = "M78,486 L78,372 C78,306 134,288 206,262 M434,486 L434,372 C434,306 378,288 306,262"
+CROP = ("M172,142 C160,66 194,20 256,20 C318,20 352,66 340,142 C326,140 324,122 318,108 C300,92 280,90 256,90 "
+        "C232,90 212,92 194,108 C188,122 186,140 172,142 Z")
+
+
+def locks(y, outer, inner, wave=0):
+    """Parted hair down to y, between the edges outer and inner down there."""
+    x, m = 158, (150 + y) / 2
+
+    def r(v):
+        return 512 - v
+    return (f"M256,14 C190,14 {x},66 {x},136 C{x},{m:.0f} {outer - wave},{m + 10:.0f} {outer},{y} "
+            f"Q{(outer + inner) / 2:.0f},{y + 24} {inner},{y - 4} C{inner - 2},{m + 10:.0f} 200,{m:.0f} 200,142 "
+            f"C204,118 236,106 256,76 C276,106 308,118 312,142 C312,{m:.0f} {r(inner - 2)},{m + 10:.0f} {r(inner)},{y - 4} "
+            f"Q{r((outer + inner) / 2):.0f},{y + 24} {r(outer)},{y} C{r(outer - wave)},{m + 10:.0f} {r(x)},{m:.0f} {r(x)},136 "
+            f"C{r(x)},66 322,14 256,14 Z")
+
+
+def haired(d, shoulders=True):
+    body = hstroke(FACE, 20) + (hstroke(SHOULDERS, 20) if shoulders else "")
+    return (f'<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><path fill="#fff" d="M-9-9h530v530h-530z"/>'
+            f'<path fill="#000" stroke="#000" stroke-width="40" stroke-linejoin="round" d="{d}"/></mask>'
+            f'<g mask="url(#m)">{body}</g><path fill="#fff" d="{d}"/>')
+
+
+def stubble():
+    out = ""
+    for k, n in ((0.98, 6), (0.52, 3)):
+        for i in range(n):
+            a = math.radians(205 + 130 * i / (n - 1))
+            out += f'<circle fill="#fff" cx="{256 + 62 * k * math.cos(a):.0f}" cy="{128 + 74 * k * math.sin(a):.0f}" r="15"/>'
+    return out
+
+
+HAIR_STAGES = [
+    lambda: hstroke(FACE, 20) + hstroke(SHOULDERS, 20) + sparkle(372, 64, 1.1) + sparkle(420, 122, 0.7),
+    lambda: hstroke(JAW, 20) + hstroke(SHOULDERS, 20) + stubble(),
+    lambda: haired(CROP),
+    lambda: haired(locks(196, 152, 190)),
+    lambda: haired(locks(248, 150, 196)),
+    lambda: haired(locks(312, 146, 204)),
+    lambda: haired(locks(376, 134, 212)),
+    lambda: haired(locks(436, 112, 218)),
+    lambda: haired(locks(484, 62, 226, 14), shoulders=False),
+]
+for i, make in enumerate(HAIR_STAGES):
+    write_raw(f"hair-{i}", make())
 
 
 # --- blood: a splatter, an uneven blot of overlapping discs with tapered spikes

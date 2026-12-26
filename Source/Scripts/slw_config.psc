@@ -81,6 +81,8 @@ Bool property module_diseases = True auto hidden
 Bool property module_encumbered = True auto hidden
 ; 4.0.5: SexLab Survival's cum hunger, player only
 Bool property module_craving = True auto hidden
+; 4.0.6: YPS Immersive Fashion's head hair length, player only
+Bool property module_yps_hair = True auto hidden
 ; The switches added since this save was made, up to which version they were
 ; given their default: a property added to a script an existing save holds can
 ; come up False there. See _defaultNewSwitches.
@@ -170,7 +172,7 @@ Int Property MOD_WOUNDS = 16 AutoReadOnly
 Event OnInit()
 	; a fresh install has every switch at its default; what the player or a
 	; preset sets before the first moduleSetup has to stay
-	_switchesVersion = 40005
+	_switchesVersion = 40006
 	_ensureSlotToggles()
 	If npcHotkey >= 0
 		RegisterForKey(npcHotkey)
@@ -909,6 +911,10 @@ Function _defaultNewSwitches()
 		_switchesVersion = 40005
 		module_craving = True
 	EndIf
+	If _switchesVersion < 40006
+		_switchesVersion = 40006
+		module_yps_hair = True
+	EndIf
 EndFunction
 
 Function moduleSetup()
@@ -1090,6 +1096,7 @@ Function SetDefaults()
 	module_diseases = True
 	module_encumbered = True
 	module_craving = True
+	module_yps_hair = True
 	module_blood = True
 	module_wounds = True
 EndFunction
@@ -1128,6 +1135,7 @@ Function DisableWidgets()
 	module_diseases = false
 	module_encumbered = false
 	module_craving = false
+	module_yps_hair = false
 	module_blood = false
 	module_wounds = false
 EndFunction
@@ -1279,6 +1287,7 @@ Bool Function loadSettingsPreset(String presetName)
 	module_diseases = jsonutil.GetPathBoolValue(path, "module_diseases", module_diseases)
 	module_encumbered = jsonutil.GetPathBoolValue(path, "module_encumbered", module_encumbered)
 	module_craving = jsonutil.GetPathBoolValue(path, "module_craving", module_craving)
+	module_yps_hair = jsonutil.GetPathBoolValue(path, "module_yps_hair", module_yps_hair)
 	module_blood = jsonutil.GetPathBoolValue(path, "module_blood", module_blood)
 	module_wounds = jsonutil.GetPathBoolValue(path, "module_wounds", module_wounds)
 	_iconsOff = _presetInt(path, "icons.off", _iconsOff, 0, GROUP_ICONS_ALL)
@@ -1499,6 +1508,7 @@ Bool Function saveSettingsPreset(String presetName)
 	jsonutil.SetPathIntValue(path, "module_diseases", module_diseases as Int)
 	jsonutil.SetPathIntValue(path, "module_encumbered", module_encumbered as Int)
 	jsonutil.SetPathIntValue(path, "module_craving", module_craving as Int)
+	jsonutil.SetPathIntValue(path, "module_yps_hair", module_yps_hair as Int)
 	jsonutil.SetPathIntValue(path, "module_blood", module_blood as Int)
 	jsonutil.SetPathIntValue(path, "module_wounds", module_wounds as Int)
 	jsonutil.SetPathIntValue(path, "icons.off", _iconsOff)
@@ -1594,9 +1604,9 @@ String Function editorToggles()
 	s += _editorToggle("module_blood", "$SLW_Blood_Icon", "$SLW_Blood_Info", module_blood, module_hygiene.Plugin_JustBlood || module_hygiene.Plugin_DirtAndBlood)
 
 	s += "|h=$SLW_SPH"
-	Bool sph = module_sph.isInterfaceActive()
-	s += _editorToggle("module_sph_pubic", "$SLW_SPH_Pubic", "$SLW_SPH_Pubic_Info", module_sph_pubic, sph)
-	s += _editorToggle("module_sph_armpit", "$SLW_SPH_Armpit", "$SLW_SPH_Armpit_Info", module_sph_armpit, sph)
+	s += _editorToggle("module_sph_pubic", "$SLW_SPH_Pubic", "$SLW_SPH_Pubic_Info", module_sph_pubic, module_sph.canShowPubic())
+	s += _editorToggle("module_sph_armpit", "$SLW_SPH_Armpit", "$SLW_SPH_Armpit_Info", module_sph_armpit, module_sph.canShowArmpit())
+	s += _editorToggle("module_yps_hair", "$SLW_YPS_Hair", "$SLW_YPS_Hair_Info", module_yps_hair, module_sph.canShowHair())
 
 	s += "|h=$SLW_BabyHealth"
 	s += _editorToggle("module_baby_health", "$SLW_BabyHealth_Icon", "$SLW_BabyHealth_Info", module_baby_health, module_baby.isInterfaceActive())
@@ -1713,6 +1723,8 @@ Bool Function setToggleByKey(String toggleKey, Bool value)
 		module_encumbered = value
 	ElseIf toggleKey == "module_craving"
 		module_craving = value
+	ElseIf toggleKey == "module_yps_hair"
+		module_yps_hair = value
 	ElseIf toggleKey == "module_blood"
 		module_blood = value
 	ElseIf toggleKey == "module_wounds"

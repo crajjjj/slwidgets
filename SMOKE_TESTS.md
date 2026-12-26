@@ -203,6 +203,19 @@ Pre-release checklist. Each scenario should be verified in-game or by code inspe
 | 11d.6 | P1 | No SexLab Survival | Nothing new in the Papyrus log, the switch greyed, Maintenance says Not Found | slw_module_health, slw_menu |
 | 11d.7 | P2 | Each icon style | The dots match the tier in all three | build_icons |
 
+## 11e. 4.0.6 Hair from YPS Immersive Fashion
+
+| # | P | Scenario | Expected | Scripts |
+|---|---|----------|----------|---------|
+| 11e.1 | P0 | YPS with hair control on; `SendModEvent` or its scissors / growth potion to several lengths | The Hair Length icon follows within an update: ear and chin one stage, neck the next, hip, thigh and longer the last | slw_module_sph `getHairStage` |
+| 11e.2 | P0 | New YPS game, "body" or "both" chosen in its setup question, before any hair grew or was shaved | Pubic and armpit icons are there at once (its start stage), their switches not greyed | slw_interface_yps `getBodyHairStage`, `isPubicOn` |
+| 11e.3 | P0 | Shave, then let it grow (YPS, no SPH) | Shaved picture at once, then a stage per growth step, up to the last one | slw_module_sph |
+| 11e.4 | P1 | Hair control, pubic or armpit growth switched off and on in YPS's MCM | That icon goes away and comes back to its place, the switch on the Toggles page greys with it | slw_module_sph `canShowHair` / `canShowPubic` / `canShowArmpit` |
+| 11e.5 | P1 | SPH and YPS both installed | Pubic and armpit icons follow SPH; with SPH's armpit hair off and YPS's on, the armpit icon follows YPS | slw_module_sph |
+| 11e.6 | P1 | Update a save from before the icon | Its switch is on; switched off, saved and loaded it stays off | slw_config `_defaultNewSwitches` |
+| 11e.7 | P1 | No YPS | SPH's icons as before, the Hair Length switch greyed, Maintenance says Not Found, nothing new in the Papyrus log | slw_module_sph, slw_menu |
+| 11e.8 | P2 | Each icon style | Nine different pictures, readable at bar size | build_icons |
+
 ## 12. Widget Controller Update Loop
 
 | # | P | Scenario | Expected | Scripts |

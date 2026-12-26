@@ -15,6 +15,15 @@ Int Function getPubicLength(Quest q) Global
 	Return sph.PubicLength()
 EndFunction
 
+; Whether SPH runs armpit hair at all; True when the cast fails, SPH's default
+Bool Function areArmpitsOn(Quest q) Global
+	SPH_Main sph = q as SPH_Main
+	If !sph
+		Return True
+	EndIf
+	Return sph.ArmpitsOn
+EndFunction
+
 ; 0 while SPH's armpit hair is switched off, as its own globals do
 Int Function getArmpitStage(Quest q) Global
 	SPH_Main sph = q as SPH_Main

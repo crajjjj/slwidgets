@@ -103,7 +103,7 @@ NPC support: **No** — all needs mods use player-only APIs. These icons show on
 
 ## Survival, hygiene and health (3.0.0)
 
-Stage icons, all of them, drawn in both [icon styles](customization.md#icon-styles) since 3.4.0. Survival Mode, Dirt and Blood, Just Blood and Combat Wound joined in 3.4.1; iNeed, Realistic Needs and Diseases and Frostfall in 4.0.4; SexLab Survival in 4.0.5.
+Stage icons, all of them, drawn in both [icon styles](customization.md#icon-styles) since 3.4.0. Survival Mode, Dirt and Blood, Just Blood and Combat Wound joined in 3.4.1; iNeed, Realistic Needs and Diseases and Frostfall in 4.0.4; SexLab Survival in 4.0.5; YPS Immersive Fashion in 4.0.6.
 
 Food, Thirst, Cold and Fatigue each show one mod, the first in this order that runs the need: SunHelm, Survival Mode, then iNeed and Realistic Needs and Diseases (food, thirst, fatigue) or Frostfall (cold). Frostfall with iNeed or Realistic Needs and Diseases fills all four.
 
@@ -205,6 +205,20 @@ NPC support: **Blood only**, off by default per slot. Dirt and Blood gives NPCs 
 | **Armpit hair** | SPH's seven stages, Shaved to Very Long |
 
 NPC support: **No** - SPH grows hair on the player only.
+
+### YPS Immersive Fashion
+
+*Requires:* `yps-ImmersivePiercing.esp` (YPS Immersive Fashion 6.9.2)
+
+| Icon | Description |
+|------|-------------|
+| **Hair length** | *Since 4.0.6.* The head hair. YPS's 21 lengths share nine stages: Bald, Stubble, Cropped, Chin (ear and chin), Neck, Shoulder (to the armpits), Back (bra strap to waist), Hip (to classic length), Thigh and longer. From Cropped on, the icon changes at the lengths where YPS's fashion bonus for long hair does |
+| **Pubic hair** | *Since 4.0.6.* YPS's six stages, on the same icon as SPH's |
+| **Armpit hair** | *Since 4.0.6.* YPS's six stages, on the same icon as SPH's: its two bushes are the last two of the seven |
+
+Each icon shows only while that hair is switched on in YPS's own menu (hair control, pubic hair growth, armpit hair growth). With SPH installed too, the pubic and armpit icons show SPH; the armpits show YPS if they are switched off in SPH.
+
+NPC support: **No** - YPS grows hair on the player only.
 
 ### BeeingFemale baby health
 
