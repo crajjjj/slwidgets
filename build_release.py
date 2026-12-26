@@ -27,6 +27,7 @@ overlay zip.
 import json
 import os
 import re
+import struct
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -83,6 +84,12 @@ def check_fresh(pyro_zip, ver):
                              "(xmake f -m release && xmake), then rerun Pyro")
     if ver.encode("utf-16-le") not in dll:
         raise SystemExit(f"the SLWidgetsMenu.dll in {pyro_zip} is not version {ver}: rebuild plugin\\, then rerun Pyro")
+    # What SKSE and the DLL's own log call it sits in SKSEPlugin_Version, generated
+    # apart from the resource, and stale unless commonlibsse-ng-plugin.cpp is made again.
+    major, minor, patch = (int(n) for n in ver.split("."))
+    if struct.pack("<II", 1, major << 24 | minor << 16 | patch << 4) + b"SLWidgetsMenu\0" not in dll:
+        raise SystemExit(f"SKSE would not see {ver} in SLWidgetsMenu.dll: delete commonlibsse-ng-plugin.cpp "
+                         "under plugin/build/.gens, rebuild, rerun Pyro")
     zip_time = os.path.getmtime(pyro_zip)
     sources = [os.path.join(ROOT, "SLWidgets.esp")]
     for folder in ("Scripts", os.path.join("Source", "Scripts"), "Interface", "SKSE", "Seq"):

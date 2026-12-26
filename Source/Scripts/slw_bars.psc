@@ -46,6 +46,8 @@ Int _gen = 0
 Bool _pumping = False
 Bool _pumpAgain = False
 Int _probes = 0
+; the player has been told this load that the bars cannot start
+Bool _told = False
 
 ; ---------------------------------------------------------------------------
 ; Session
@@ -93,6 +95,7 @@ Function gameLoad()
 		_pumpAgain = False
 	EndIf
 	_probes = 0
+	_told = False
 	_ensureArrays()
 	RegisterForModEvent("iWantWidgetsReset", "OniWantWidgetsReset")
 	RegisterForModEvent("iWantWidgetsPingResponse", "OniWantWidgetsPingResponse")
@@ -105,6 +108,39 @@ Function gameLoad()
 	RegisterForSingleUpdate(10.0)
 EndFunction
 
+; iWant Widgets' quest, under every name its installer gives the plugin: the
+; ESL, the same as an ESP (its "Alternate" option), the LE one. Until 4.0.4 only
+; the ESL was looked for, and an ESP with scripts that answer no ping (before
+; 1.35, or iWant Widgets NG up to 1.2.8) was missed for the whole session when
+; its reset event came before this script had registered for it.
+iWant_Widgets Function _findWidgets()
+	String[] files = new String[3]
+	files[0] = "iWant Widgets.esl"
+	files[1] = "iWant Widgets.esp"
+	files[2] = "iWant Widgets LE.esp"
+	Int i = 0
+	While i < files.Length
+		If i == 0 || Game.IsPluginInstalled(files[i])
+			iWant_Widgets w = Game.GetFormFromFile(0x000800, files[i]) As iWant_Widgets
+			If w
+				Return w
+			EndIf
+		EndIf
+		i += 1
+	EndWhile
+	Return None
+EndFunction
+
+; Why there are no icons, on the screen: once per load, and not to a player who
+; has the mod switched off.
+Function _tell(String reason)
+	If _told || !config || !config.wantsBars()
+		Return
+	EndIf
+	_told = True
+	Notification("No icons: " + reason)
+EndFunction
+
 ; The probe behind the reset event: iWant Widgets 1.35 answers a ping, and any
 ; edition can be found by form. Ends when the widgets are found, or after
 ; three minutes without them (not installed); the next load tries again.
@@ -113,7 +149,11 @@ Event OnUpdate()
 		Return
 	EndIf
 	_probes += 1
-	iWant_Widgets w = Game.GetFormFromFile(0x000800, "iWant Widgets.esl") As iWant_Widgets
+	iWant_Widgets w = _findWidgets()
+	If _found
+		; it announced itself during the search
+		Return
+	EndIf
 	If w
 		_found = True
 		iWidgets = w
@@ -126,6 +166,7 @@ Event OnUpdate()
 		RegisterForSingleUpdate(10.0)
 	Else
 		WriteLog("Bars: iWant Widgets not found, giving up until the next load", 2)
+		_tell("iWant Widgets was not found")
 	EndIf
 EndEvent
 
@@ -156,6 +197,7 @@ EndEvent
 Function _startSession()
 	If !hasEngine()
 		WriteLog("Bars: SLWidgetsMenu.dll is missing or too old, no icons", 2)
+		_tell("SLWidgetsMenu.dll did not load, check SKSE")
 		Return
 	EndIf
 	; in one go, before the next call out: gameLoad reads _gen and _found

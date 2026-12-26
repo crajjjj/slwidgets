@@ -631,7 +631,9 @@ before it fades it in.
 - **`slw_bars.psc`** (script on the modules quest 0x801, property
   `slw_config.bars`, added with `tools/esp/SlwEsp`): keeps the bar settings in
   the save (20 bars: 4 player + 2 per NPC slot for 8 slots), finds iWant
-  Widgets (reset event, 1.35's ping, or form 0x800 of `iWant Widgets.esl`),
+  Widgets (reset event, 1.35's ping, or form 0x800 of `iWant Widgets.esl` /
+  `.esp` / ` LE.esp`, `_findWidgets`; what keeps the bars from starting goes on
+  the screen once per load, `_tell`),
   loads widgets and runs `pump()`, the one thread that applies the engine's
   calls (`_pumping` / `_pumpAgain`, ended by `_gen` on a load). It keeps iWant
   Status Bars' function names, so modules call it as they called iWant; the

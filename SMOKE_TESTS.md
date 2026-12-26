@@ -449,3 +449,6 @@ Added in 2.3.0, never run in game when written. Set the update interval to 60 s 
 | 28.8 | P1 | Load a save with two or more NPCs tracked, several times in a row | Every label shows its own NPC's name, none doubled, none left on the screen | _ensureNpcLabel, _barsReadySeq |
 | 28.9 | P1 | Eight followers tracked at the default anchor, icon spacing 100 and then 200 | Six rows stack upward, slots 7 and 8 stand in a second column beside them without overlap at either spacing | _placeNpcSlot |
 | 28.10 | P2 | Another mod on iWant Status Bars beside SL Widgets | Its icons work as before; moving SL Widgets' bars does not move them | slw_bars |
+| 28.11 | P0 | iWant Widgets 1.33 as `iWant Widgets.esp` (its Alternate option, the ESL off), a new game and a 3.4.7 save | The icons are up within about half a minute; the log says "iWant Widgets found by form" or "Bars: ready" | slw_bars._findWidgets |
+| 28.12 | P1 | `SLWidgetsMenu.dll` hidden, load a save with the mod on; again with the mod switched off | One message naming the DLL; none with the mod off | slw_bars._tell |
+| 28.13 | P1 | iWant Widgets off, load a save with the mod on | After three minutes one message that iWant Widgets was not found | slw_bars.OnUpdate |

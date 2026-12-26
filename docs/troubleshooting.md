@@ -16,10 +16,10 @@
     MCM → **General** must show **Enabled**. The mod switches itself on the first time it runs, a few seconds into the game; if it says **Disabled**, switch on **Mod enabled** on the SKSE menu's [General](position-editor.md#general) page. If the MCM says SKSE Menu Framework is missing, install it: without it the mod cannot be set up or switched back on.
 
 === "Check 2: status bars ready"
-    MCM → **Maintenance** → Dependency Check should show **Status bars ready** and **Status bar engine** as **OK**. If the first is not, iWant Widgets is missing or did not start. If the second is not, `SLWidgetsMenu.dll` did not load: check that SKSE and Address Library match your game version, and that the file came with the update.
+    MCM → **Maintenance** → Dependency Check should show **Status bars ready** and **Status bar engine** as **OK**. If the first is not, iWant Widgets is missing or did not start. If the second is not, `SLWidgetsMenu.dll` did not load: check that SKSE and Address Library match your game version, and that the file came with the update. Since 4.0.4 a message in the top left corner says which of the two it is.
 
-=== "Check 3: only one iWidgets ESP"
-    If you have both the LE and SE versions of iWant Widgets installed you will have two `iWidgets.esp` files. Keep only one. SL Widgets will not initialise correctly with duplicates.
+=== "Check 3: only one iWant Widgets plugin"
+    The installer of iWant Widgets can add its plugin a second time as `iWant Widgets.esp`. Use either that one or `iWant Widgets.esl`, not both. Before 4.0.4 SL Widgets could miss the ESP version and show no icons: update, or use the ESL.
 
 === "Check 4: dependency detected"
     MCM → **Maintenance** → check the mod whose icons you expect. If it shows **Not Found**, the plugin is not loaded or its filename doesn't match. Check that the ESP/ESM is enabled in your load order.

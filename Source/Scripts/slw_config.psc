@@ -224,6 +224,12 @@ Event OnUpdate()
 	EndIf
 EndEvent
 
+; Whether the player is waiting for icons: the mod is on, or about to switch
+; itself on for the first time.
+Bool Function wantsBars()
+	Return !slw_stopped || _autoEnablePending
+EndFunction
+
 ; The controller's ready handler, on every iWant ready event: the first run
 ; switches on AUTO_ENABLE_SETTLE_S after the last one (a pending single
 ; update is replaced, so each event pushes it out), not on the first. A spent
