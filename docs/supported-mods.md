@@ -103,7 +103,9 @@ NPC support: **No** — all needs mods use player-only APIs. These icons show on
 
 ## Survival, hygiene and health (3.0.0)
 
-Stage icons, all of them, drawn in both [icon styles](customization.md#icon-styles) since 3.4.0. Survival Mode, Dirt and Blood, Just Blood and Combat Wound joined in 3.4.1.
+Stage icons, all of them, drawn in both [icon styles](customization.md#icon-styles) since 3.4.0. Survival Mode, Dirt and Blood, Just Blood and Combat Wound joined in 3.4.1; iNeed, Realistic Needs and Diseases and Frostfall in 4.0.4.
+
+Food, Thirst, Cold and Fatigue each show one mod, the first in this order that runs the need: SunHelm, Survival Mode, then iNeed and Realistic Needs and Diseases (food, thirst, fatigue) or Frostfall (cold). Frostfall with iNeed or Realistic Needs and Diseases fills all four.
 
 ### SunHelm
 
@@ -125,6 +127,39 @@ A need you switch off in SunHelm's own MCM drops its icon. NPC support: **No** -
 Survival Mode's hunger, cold and exhaustion show on the SunHelm **Food**, **Cold** and **Fatigue** icons, under the same switches; it has no thirst. Each is the need's level as a share of where its worst stage starts, as SunHelm's are: 770 hunger, 800 cold and 800 exhaustion with the stock scripts, Survival Mode Improved's own stage 5 values with it. An icon shows while the mode is on and runs that need: with the stock scripts while the need's quest runs, with Survival Mode Improved while its `SMI_<need>ShouldBeEnabled` setting is on and it runs the need: Survival Mode Improved also pauses a need with that setting on (a vampire's hunger with its default ini, a race without needs, Oblivion, jail), and the icon is hidden meanwhile. If SunHelm runs a need too, the icon shows SunHelm's.
 
 NPC support: **No** - Survival Mode tracks the player only.
+
+### iNeed
+
+*Requires:* `iNeed.esp` (iNeed 1.95), switched on in its MCM
+
+| Icon | Description |
+|------|-------------|
+| **Food / Thirst / Fatigue** | The first six stages are the need running down, halfway at Peckish / Slightly Dry / Tired, where iNeed starts to complain. The last three are iNeed's three penalties once it has run out |
+| **Diseases** | iNeed's disease stages 1 to 4, the last two sharing Severe |
+
+A need whose rate is set to none in iNeed's MCM drops its icon. NPC support: **No** - iNeed keeps no level for followers that could be shown.
+
+### Realistic Needs and Diseases
+
+*Requires:* `RealisticNeedsandDiseases.esp`, started in game
+
+| Icon | Description |
+|------|-------------|
+| **Food / Thirst / Fatigue** | Follow the mod's own levels, each with an equal share of the icon: its messages (peckish, hungry, very hungry, starving) and the icon move together. The last stage is its last level |
+| **Diseases** | Worsening and Severe when one of its six progressive diseases reaches its second and third stage |
+
+The mod counts needs once per game hour, so the icons step at that pace; eating, drinking and sleeping show at once. A need with a rate of 0 drops its icon, and so do hunger and thirst of a vampire, unless the mod's mortal vampire setting is on. NPC support: **No**.
+
+### Frostfall
+
+*Requires:* `Frostfall.esp` 3.4 or newer, started in game
+
+| Icon | Description |
+|------|-------------|
+| **Cold** | Exposure: Comfortable at Frostfall's usual 20, the snowflake from about 40 (its Cold), the last stage from 100 (freezing to death) |
+| **Wetness** | Frostfall's wetness, the last stage where its drenched level starts. With Wet Function too, the wetter of the two |
+
+Both icons go away while Frostfall is switched off in its MCM. NPC support: **No** - Frostfall tracks the player only.
 
 ### Bathing in Skyrim Renewed and Wet Function
 
@@ -214,11 +249,11 @@ NPC support: **Yes**, off by default per slot. Combat Wound itself wounds the pl
 
 ### Diseases
 
-*Requires:* nothing for vanilla diseases; `SunHelmDiseases.esp` for stages 2 and 3
+*Requires:* nothing for vanilla diseases; `SunHelmDiseases.esp`, `RealisticNeedsandDiseases.esp` or `iNeed.esp` for stages 2 and 3
 
 | Icon | Description |
 |------|-------------|
-| **Diseases** | Infected, Worsening, Severe: the worst stage of any disease held, shown only while one is held. Vanilla diseases (Sanguinare Vampiris included) are stage 1; SunHelm Diseases turns each into a three-stage chain and adds seven diseases of its own. Rechecked every 20 seconds |
+| **Diseases** | Infected, Worsening, Severe: the worst stage of any disease held, shown only while one is held. Vanilla diseases (Sanguinare Vampiris included) are stage 1; SunHelm Diseases turns each into a three-stage chain and adds seven diseases of its own; [Realistic Needs and Diseases](#realistic-needs-and-diseases) and [iNeed](#ineed) bring stages too. Rechecked every 20 seconds |
 
 NPC support: **No**.
 

@@ -89,6 +89,9 @@ None of these are required. SL Widgets detects them at runtime and silently skip
 - SLO VE (a willpower bar)
 - SunHelm Survival and SunHelm Diseases
 - Survival Mode (Creation Club), stock or Survival Mode Improved
+- iNeed 1.95
+- Realistic Needs and Diseases
+- Frostfall 3.4+
 - Bathing in Skyrim Renewed 2.7+
 - Dirt and Blood - Dynamic Visual Effects 2.2+
 - Wet Function Redux or WetFunction NG

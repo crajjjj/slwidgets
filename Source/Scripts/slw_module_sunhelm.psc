@@ -1,11 +1,17 @@
 Scriptname slw_module_sunhelm extends slw_base_module
-{Survival needs of the player: SunHelm's food, thirst, cold and fatigue, or
-the Creation Club Survival Mode's hunger, cold and exhaustion on the food,
-cold and fatigue icons (Survival Mode has no thirst). Each need is the percent
-of the level its worst stage starts at, the share SunHelm itself works its
-stages from, mapped onto a nine-stage icon. Player only: neither mod tracks
-anyone else. The SunHelm quests are held as Quest; slw_interface_sunhelm does
-the casts.
+{Survival needs of the player: SunHelm's food, thirst, cold and fatigue, the
+Creation Club Survival Mode's hunger, cold and exhaustion on the food, cold
+and fatigue icons (Survival Mode has no thirst), and since 4.0.4 iNeed's or
+Realistic Needs and Diseases' hunger, thirst and fatigue and Frostfall's
+exposure as cold. Player only: iNeed's followers have no level of their own to
+read, the others track nobody else.
+
+A need shows one mod, the first of these that runs it now: SunHelm, Survival
+Mode, iNeed, RND, and for cold SunHelm, Survival Mode, Frostfall.
+
+SunHelm's and Survival Mode's needs are the percent of the level their worst
+stage starts at, the share SunHelm itself works its stages from. The SunHelm
+quests are held as Quest; slw_interface_sunhelm does the casts.
 
 SunHelm turns a need off by stopping its quest (StopSystem), which leaves the
 level where it was, so a SunHelm need shows only while its quest runs, and it
@@ -19,7 +25,23 @@ the mode is, its SMI_<need>ShouldBeEnabled global is set and its
 SMI_Current<need>Stage global is not -1 (the DLL also stops a need with its
 switch on: a vampire's hunger by its ini, a race without needs, Oblivion,
 jail, and leaves the level frozen), and its worst stage is its
-Survival_<need>Stage5Value global.}
+Survival_<need>Stage5Value global.
+
+iNeed counts down, from 110 (full) to 0, and at 0 goes on worsening by its
+penalty, 1 to 3: the first six stages are the way down, the last three the
+penalties. The level is a property of its quest script (slw_interface_ineed
+does the cast), penalty and rate are globals. A need it does not run has a
+rate of 0; the mod switched off is its EnableMod property.
+
+RND counts points up from 0, against four (hunger five) level thresholds that
+are far from even (hunger 5, 30, 60, 120, 240). Each level gets an equal share
+of the icon, so the stages keep step with RND's own messages. All globals. A
+rate of 0 is its way to switch a need off; a vampire's hunger and thirst it
+stops, unless its mortal vampire setting is on, and leaves them at 10.
+
+Frostfall's exposure runs from 0 to 120 with a level every 20; its last level,
+freezing to death, starts at 100, the icon's last stage. FrostfallRunning is 2
+while the mod is on, 1 while it is off. Globals too.}
 import slw_log
 import slw_util
 
@@ -27,6 +49,9 @@ import slw_util
 Bool Property Module_Ready = false auto hidden
 Bool Property Plugin_Survival = false auto hidden
 Bool Property Plugin_SurvivalImproved = false auto hidden
+Bool Property Plugin_INeed = false auto hidden
+Bool Property Plugin_RND = false auto hidden
+Bool Property Plugin_Frostfall = false auto hidden
 
 slw_config Property config Auto
 Actor Property PlayerRef Auto
@@ -47,6 +72,20 @@ GlobalVariable[] _svStage
 Quest[] _svQuest
 Float SV_WORST_DEFAULT = 800.0
 
+; iNeed and RND, indexed like the needs below (2, cold, stays empty)
+Quest _inQuest
+GlobalVariable[] _inRate
+GlobalVariable[] _inPenalty
+GlobalVariable _rndState
+GlobalVariable _rndMortalVampire
+Keyword _vampire
+GlobalVariable[] _rndPoints
+GlobalVariable[] _rndRate
+; where a need's levels 1-5 start, five entries per need: [need * 5 + level - 1]
+GlobalVariable[] _rndLevels
+GlobalVariable _ffRunning
+GlobalVariable _ffExposure
+
 String FOOD_STATE = "SH_Food"
 String THIRST_STATE = "SH_Thirst"
 String COLD_STATE = "SH_Cold"
@@ -59,14 +98,31 @@ Bool[] _loaded
 
 ;override
 Bool Function isInterfaceActive()
-	Return Module_Ready || Plugin_Survival
+	Return Module_Ready || Plugin_Survival || Plugin_INeed || Plugin_RND || Plugin_Frostfall
 EndFunction
 
-; A need this install can show now: thirst only with SunHelm, Survival Mode's
-; three only while the mode is on (its plugin comes with every Anniversary
-; install, used or not)
+; A need this install can show now: Survival Mode's three only while the mode
+; is on (its plugin comes with every Anniversary install, used or not), the
+; others' while their mod is switched on
 Bool Function canShowNeed(Int need)
-	Return Module_Ready || (Plugin_Survival && need != 1 && _survivalModeOn())
+	If Module_Ready || (Plugin_Survival && need != 1 && _survivalModeOn())
+		Return true
+	ElseIf need == 2
+		Return _frostfallRuns()
+	EndIf
+	Return _iNeedOn() || _rndOn()
+EndFunction
+
+Bool Function _iNeedOn()
+	Return Plugin_INeed && slw_interface_ineed.isEnabled(_inQuest)
+EndFunction
+
+Bool Function _rndOn()
+	Return Plugin_RND && _rndState.GetValue() == 1.0
+EndFunction
+
+Bool Function _frostfallRuns()
+	Return Plugin_Frostfall && _ffRunning.GetValue() == 2.0
 EndFunction
 
 Bool Function _survivalModeOn()
@@ -87,6 +143,9 @@ Function resetInterface()
 	Module_Ready = false
 	Plugin_Survival = false
 	Plugin_SurvivalImproved = false
+	Plugin_INeed = false
+	Plugin_RND = false
+	Plugin_Frostfall = false
 	GlobalVariable[] noLevels   ; assigning None to an array logs a cast error
 	_svLevel = noLevels
 	_prv = Utility.CreateIntArray(getSlotCount(), EMPTY)
@@ -119,6 +178,104 @@ Function initInterface()
 		Plugin_SurvivalImproved = false
 		GlobalVariable[] noLevels
 		_svLevel = noLevels
+	EndIf
+	_initINeed()
+	_initRND()
+	_initFrostfall()
+EndFunction
+
+; These three run on every load too. The flag goes off first when the plugin is
+; gone, and is set last when it is there, so nothing reads a form not yet found
+Function _initINeed()
+	If !isINeedReady()
+		Plugin_INeed = false
+		Return
+	EndIf
+	Bool wasOn = Plugin_INeed
+	String p = "iNeed.esp"
+	Quest q = Game.GetFormFromFile(0x000D62, p) as Quest                     ; _SNQuest
+	GlobalVariable[] rate = new GlobalVariable[4]
+	rate[0] = Game.GetFormFromFile(0x005933, p) as GlobalVariable      ; _SNHungerRate
+	rate[1] = Game.GetFormFromFile(0x005934, p) as GlobalVariable      ; _SNThirstRate
+	rate[3] = Game.GetFormFromFile(0x005932, p) as GlobalVariable      ; _SNFatigueRate
+	GlobalVariable[] penalty = new GlobalVariable[4]
+	penalty[0] = Game.GetFormFromFile(0x0012DB, p) as GlobalVariable   ; _SNHungerPenalty
+	penalty[1] = Game.GetFormFromFile(0x004378, p) as GlobalVariable   ; _SNThirstPenalty
+	penalty[3] = Game.GetFormFromFile(0x0012DC, p) as GlobalVariable   ; _SNFatiguePenalty
+	_inQuest = q
+	_inRate = rate
+	_inPenalty = penalty
+	Plugin_INeed = q && rate[0] && rate[1] && rate[3] && penalty[0] && penalty[1] && penalty[3]
+	If !Plugin_INeed
+		WriteLog("ModuleSunHelm: iNeed's quest or a need global was not found", 2)
+	ElseIf !wasOn
+		WriteLog("ModuleSunHelm: iNeed.esp found")
+	EndIf
+EndFunction
+
+Function _initRND()
+	If !isRNDReady()
+		Plugin_RND = false
+		Return
+	EndIf
+	Bool wasOn = Plugin_RND
+	String p = "RealisticNeedsandDiseases.esp"
+	GlobalVariable running = Game.GetFormFromFile(0x012C4C, p) as GlobalVariable   ; RND_State
+	GlobalVariable mortal = Game.GetFormFromFile(0x058239, p) as GlobalVariable    ; RND_MortalVamp
+	GlobalVariable[] points = new GlobalVariable[4]
+	points[0] = Game.GetFormFromFile(0x002884, p) as GlobalVariable    ; RND_HungerPoints
+	points[1] = Game.GetFormFromFile(0x002E07, p) as GlobalVariable    ; RND_ThirstPoints
+	points[3] = Game.GetFormFromFile(0x00BAC2, p) as GlobalVariable    ; RND_SleepPoints
+	GlobalVariable[] rate = new GlobalVariable[4]
+	rate[0] = Game.GetFormFromFile(0x002DE7, p) as GlobalVariable      ; RND_HungerPointsPerHour
+	rate[1] = Game.GetFormFromFile(0x002E08, p) as GlobalVariable      ; RND_ThirstPointsPerHour
+	rate[3] = Game.GetFormFromFile(0x00BAC3, p) as GlobalVariable      ; RND_SleepPointsPerHour
+	GlobalVariable[] levels = new GlobalVariable[20]
+	Bool found = running && mortal && points[0] && points[1] && points[3] && rate[0] && rate[1] && rate[3]
+	; RND_HungerLevel01-05, RND_ThirstLevel01-04, RND_SleepLevel01-04
+	found = _addLevels(levels, 0, 5, 0x002DEA, p) && found
+	found = _addLevels(levels, 5, 4, 0x002E0B, p) && found
+	found = _addLevels(levels, 15, 4, 0x00BAC5, p) && found
+	_rndState = running
+	_rndMortalVampire = mortal
+	_vampire = Game.GetFormFromFile(0x0A82BB, "Skyrim.esm") as Keyword
+	_rndPoints = points
+	_rndRate = rate
+	_rndLevels = levels
+	Plugin_RND = found
+	If !found
+		WriteLog("ModuleSunHelm: a Realistic Needs and Diseases global was not found", 2)
+	ElseIf !wasOn
+		WriteLog("ModuleSunHelm: RealisticNeedsandDiseases.esp found")
+	EndIf
+EndFunction
+
+; count globals with consecutive form IDs into the list from index at on;
+; false when one is missing
+Bool Function _addLevels(GlobalVariable[] list, Int at, Int count, Int formId, String plugin)
+	Bool found = true
+	Int i = 0
+	While i < count
+		list[at + i] = Game.GetFormFromFile(formId + i, plugin) as GlobalVariable
+		found = found && list[at + i]
+		i += 1
+	EndWhile
+	Return found
+EndFunction
+
+Function _initFrostfall()
+	If !isFrostfallReady()
+		Plugin_Frostfall = false
+		Return
+	EndIf
+	Bool wasOn = Plugin_Frostfall
+	_ffRunning = Game.GetFormFromFile(0x06DCFB, "Frostfall.esp") as GlobalVariable    ; FrostfallRunning
+	_ffExposure = Game.GetFormFromFile(0x00183D, "Frostfall.esp") as GlobalVariable   ; _Frost_AttributeExposure
+	Plugin_Frostfall = _ffRunning && _ffExposure
+	If !Plugin_Frostfall
+		WriteLog("ModuleSunHelm: a Frostfall global was not found (3.4 or newer is needed)", 2)
+	ElseIf !wasOn
+		WriteLog("ModuleSunHelm: Frostfall.esp found")
 	EndIf
 EndFunction
 
@@ -236,7 +393,25 @@ Bool Function _survivalRuns(Int need)
 	Return q && q.IsRunning()
 EndFunction
 
-; Which mod shows this need now: 0 none (icon off), 1 SunHelm, 2 Survival Mode
+; not for cold
+Bool Function _iNeedRuns(Int need)
+	If !Plugin_INeed || _inRate[need].GetValue() <= 0.0
+		Return false
+	EndIf
+	Return slw_interface_ineed.isEnabled(_inQuest)
+EndFunction
+
+; not for cold
+Bool Function _rndRuns(Int need)
+	If !_rndOn() || _rndRate[need].GetValue() <= 0.0
+		Return false
+	EndIf
+	; vampires still get tired, but RND stops their hunger and thirst
+	Return need == 3 || _rndMortalVampire.GetValue() == 1.0 || !PlayerRef.HasKeyword(_vampire)
+EndFunction
+
+; Which mod shows this need now: 0 none (icon off), 1 SunHelm, 2 Survival Mode,
+; 3 iNeed, 4 RND, 5 Frostfall
 Int Function _source(Int need)
 	If !_switchOn(need)
 		Return 0
@@ -244,8 +419,56 @@ Int Function _source(Int need)
 		Return 1
 	ElseIf _survivalRuns(need)
 		Return 2
+	ElseIf need == 2
+		If _frostfallRuns()
+			Return 5
+		EndIf
+	ElseIf _iNeedRuns(need)
+		Return 3
+	ElseIf _rndRuns(need)
+		Return 4
 	EndIf
 	Return 0
+EndFunction
+
+; The icon's stage, 0-8, from the mod _source named
+Int Function _stage(Int need, Int src)
+	If src == 3
+		Return _iNeedStage(need)
+	ElseIf src == 4
+		Return _rndStage(need)
+	ElseIf src == 5
+		Return shareToState9(_ffExposure.GetValue() / 100.0)
+	EndIf
+	Return percentToState9NotStrict(_percent(need, src))
+EndFunction
+
+Int Function _iNeedStage(Int need)
+	Float level = slw_interface_ineed.getLevel(_inQuest, need)
+	If level > 0.0
+		Return clampInt(((100.0 - level) * 0.06) as Int, 0, 5)
+	EndIf
+	; iNeed writes the penalty a moment after the level reached 0
+	Return clampInt(5 + (_inPenalty[need].GetValue() as Int), 6, 8)
+EndFunction
+
+Int Function _rndStage(Int need)
+	Float points = _rndPoints[need].GetValue()
+	Int levels = 4
+	If need == 0
+		levels = 5
+	EndIf
+	Float from = 0.0
+	Int i = 0
+	While i < levels
+		Float next = _rndLevels[need * 5 + i].GetValue()
+		If points < next
+			Return shareToState9((i + (points - from) / (next - from)) / levels)
+		EndIf
+		from = next
+		i += 1
+	EndWhile
+	Return 8
 EndFunction
 
 Int Function _percent(Int need, Int src)
@@ -338,7 +561,7 @@ Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	While need < 4
 		Int src = _sync(iBars, need)
 		If src > 0 && _loaded[need]
-			Int stage = percentToState9NotStrict(_percent(need, src))
+			Int stage = _stage(need, src)
 			If _prv[need] == EMPTY || _prv[need] != stage
 				setIconStatus(iBars, _iconName(need), stage)
 				_prv[need] = stage

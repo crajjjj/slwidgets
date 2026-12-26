@@ -231,6 +231,19 @@ Bool Function isSurvivalModeImprovedReady() Global
 	Return isDependencyReady("SurvivalModeImproved.esp")
 EndFunction
 
+Bool Function isINeedReady() Global
+	Return isDependencyReady("iNeed.esp")
+EndFunction
+
+; Realistic Needs and Diseases
+Bool Function isRNDReady() Global
+	Return isDependencyReady("RealisticNeedsandDiseases.esp")
+EndFunction
+
+Bool Function isFrostfallReady() Global
+	Return isDependencyReady("Frostfall.esp")
+EndFunction
+
 Bool Function isJustBloodReady() Global
 	Return isDependencyReady("JustBlood.esp")
 EndFunction
@@ -353,6 +366,12 @@ Bool Function isDependencyReady(String modname) Global
 		return true
 	endif
 	return Game.GetLightModByName(modname) != 65535
+EndFunction
+
+; 0.0-1.0 onto nine even stages, the last one only from 1.0 on: for a mod whose
+; own levels are laid out over the icon (see slw_module_sunhelm)
+Int Function shareToState9(Float share) Global
+	Return clampInt((share * 8.0) as Int, 0, 8)
 EndFunction
 
 Int Function percentToState9(int percent) Global

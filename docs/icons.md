@@ -204,7 +204,7 @@ MME only.
 *New in 3.0.0. Player only unless noted.*
 
 
-#### Food (SunHelm / Survival Mode)
+#### Food (SunHelm / Survival Mode / iNeed / RND)
 
 <div class="icon-grid" markdown>
 
@@ -216,7 +216,7 @@ MME only.
 </div>
 
 
-#### Thirst (SunHelm)
+#### Thirst (SunHelm / iNeed / RND)
 
 <div class="icon-grid" markdown>
 
@@ -228,7 +228,7 @@ MME only.
 </div>
 
 
-#### Cold (SunHelm / Survival Mode)
+#### Cold (SunHelm / Survival Mode / Frostfall)
 
 A sun while warm, a snowflake from Chilly on.
 
@@ -242,7 +242,7 @@ A sun while warm, a snowflake from Chilly on.
 </div>
 
 
-#### Fatigue (SunHelm / Survival Mode)
+#### Fatigue (SunHelm / Survival Mode / iNeed / RND)
 
 <div class="icon-grid" markdown>
 
@@ -268,7 +268,7 @@ Also per NPC slot (Bathing in Skyrim Renewed).
 </div>
 
 
-#### Wetness (WetFunction NG / Wet Function Redux)
+#### Wetness (WetFunction NG / Wet Function Redux / Frostfall)
 
 Also per NPC slot.
 
@@ -394,7 +394,7 @@ New in 3.4.1. None, then one stage per wound worn up to 4 or more; also per NPC 
 
 #### Diseases
 
-Shown only while a disease is held: Infected, Worsening, Severe (stages 2 and 3 need SunHelm Diseases).
+Shown only while a disease is held: Infected, Worsening, Severe (stages 2 and 3 need SunHelm Diseases, Realistic Needs and Diseases or iNeed).
 
 <div class="icon-grid" markdown>
 

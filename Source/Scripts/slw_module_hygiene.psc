@@ -1,11 +1,10 @@
 Scriptname slw_module_hygiene extends slw_base_module
 {The state of an actor's body, for the player and the tracked NPCs:
 dirtiness from Bathing in Skyrim Renewed or Dirt and Blood, wetness from Wet
-Function (Redux or NG), blood from Just Blood or Dirt and Blood and wounds
-from Combat Wound. Where two mods show one icon, the worse of the two counts.
-The wound switch sits
-with the health icons on the Toggles page; it lives here because this module
-already tracks NPCs.
+Function (Redux or NG) or Frostfall (player only), blood from Just Blood or
+Dirt and Blood and wounds from Combat Wound. Where two mods show one icon, the
+worse of the two counts. The wound switch sits with the health icons on the
+Toggles page; it lives here because this module already tracks NPCs.
 
 Dirt: Renewed stores the player's dirt in a global and an NPC's in a
 StorageUtil float on the actor, both as a fraction from 0 to 1 (its tiers and
@@ -19,6 +18,11 @@ wet look with. Redux keeps the value in a StorageUtil float on the actor and
 its settings (cap, dry) on its MCM quest; NG keeps the value in its DLL and
 exposes it, and the cap, through WetFunctionNG.* natives. NG wins when both
 are loaded.
+
+Frostfall (4.0.4) keeps the player's wetness in a global, 0 to 750; its last
+level, drenched, starts at 700, the icon's last stage. It can be switched on
+and off in the middle of a game (FrostfallRunning 2 / 1), so the player's
+wetness icon comes and goes with the update pass, not only with the switches.
 
 Blood: Just Blood's four stages are the effects of one ability, conditioned
 on health below 75, 50, 40 and 25 percent (or dead), and off for ghosts,
@@ -52,6 +56,7 @@ Bool Property Plugin_WetFunctionNG = false auto hidden
 Bool Property Plugin_JustBlood = false auto hidden
 Bool Property Plugin_CombatWound = false auto hidden
 Bool Property Plugin_DirtAndBlood = false auto hidden
+Bool Property Plugin_Frostfall = false auto hidden
 
 slw_config Property config Auto
 Actor Property PlayerRef Auto
@@ -66,6 +71,10 @@ Bool _po3 = false
 Spell[] _dnbDirt
 Spell[] _dnbBlood
 MagicEffect[] _dnbNpcBlood
+GlobalVariable _ffRunning
+GlobalVariable _ffWetness
+; the player's wetness icon is loaded
+Bool _wetLoaded = false
 
 String DIRT_STATE = "Dirtiness"
 String WET_STATE = "Wetness"
@@ -82,7 +91,7 @@ int[] wound_state_prv
 
 ;override
 Bool Function isInterfaceActive()
-	Return Plugin_Bathing || Plugin_WetFunction || Plugin_JustBlood || Plugin_CombatWound || Plugin_DirtAndBlood
+	Return Plugin_Bathing || Plugin_WetFunction || Plugin_JustBlood || Plugin_CombatWound || Plugin_DirtAndBlood || Plugin_Frostfall
 EndFunction
 
 Function _ensurePrvArrays()
@@ -112,6 +121,8 @@ Function resetInterface()
 	Plugin_JustBlood = false
 	Plugin_CombatWound = false
 	Plugin_DirtAndBlood = false
+	Plugin_Frostfall = false
+	_wetLoaded = false
 EndFunction
 
 ;override
@@ -153,7 +164,34 @@ Function initInterface()
 	If !Plugin_DirtAndBlood && isDirtAndBloodReady()
 		_initDirtAndBlood()
 	EndIf
+	_initFrostfall()
 	_po3 = isPapyrusExtenderReady()
+EndFunction
+
+; Every load, so Frostfall removed in the middle of a save is noticed
+Function _initFrostfall()
+	If !isFrostfallReady()
+		Plugin_Frostfall = false
+		Return
+	EndIf
+	Bool wasOn = Plugin_Frostfall
+	_ffRunning = Game.GetFormFromFile(0x06DCFB, "Frostfall.esp") as GlobalVariable   ; FrostfallRunning
+	_ffWetness = Game.GetFormFromFile(0x06458C, "Frostfall.esp") as GlobalVariable   ; _Frost_AttributeWetness
+	Plugin_Frostfall = _ffRunning && _ffWetness
+	If !Plugin_Frostfall
+		WriteLog("ModuleHygiene: a Frostfall global was not found (3.4 or newer is needed)", 2)
+	ElseIf !wasOn
+		WriteLog("ModuleHygiene: Frostfall.esp found")
+	EndIf
+EndFunction
+
+Bool Function _frostfallRuns()
+	Return Plugin_Frostfall && _ffRunning.GetValue() == 2.0
+EndFunction
+
+; Wetness this install can show now, for the switch on the Toggles page
+Bool Function canShowWetness()
+	Return Plugin_WetFunction || _frostfallRuns()
 EndFunction
 
 Bool Function _allSpells(Spell[] list)
@@ -209,7 +247,7 @@ Bool Function _dirtOn(Int slot)
 EndFunction
 
 Bool Function _wetOn(Int slot)
-	Return Plugin_WetFunction && config.isOnForSlot(config.module_wetness, slot, config.MOD_WET)
+	Return (Plugin_WetFunction || (slot == 0 && _frostfallRuns())) && config.isOnForSlot(config.module_wetness, slot, config.MOD_WET)
 EndFunction
 
 ; Dirt and Blood's NPC blood is read through the Papyrus Extender only, so
@@ -233,6 +271,9 @@ Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 	iBars.releaseIcon(slwGetModName(), getIconNameForSlot(WET_STATE, slot))
 	iBars.releaseIcon(slwGetModName(), getIconNameForSlot(BLOOD_STATE, slot))
 	iBars.releaseIcon(slwGetModName(), getIconNameForSlot(WOUND_STATE, slot))
+	If slot == 0
+		_wetLoaded = false
+	EndIf
 	If !target
 		Return
 	EndIf
@@ -240,7 +281,7 @@ Event onWidgetReload(slw_bars iBars, Actor target, Int slot)
 		_loadDirtIcon(iBars, slot)
 	EndIf
 	If _wetOn(slot)
-		_loadWetIcon(iBars, slot)
+		_showWetIcon(iBars, slot)
 	EndIf
 	If _bloodOn(slot)
 		_loadBloodIcon(iBars, slot)
@@ -260,10 +301,9 @@ Event onWidgetToggleUpdate(slw_bars iBars, Actor target, Int slot)
 		dirt_state_prv[slot] = EMPTY
 	EndIf
 	If target && _wetOn(slot)
-		_loadWetIcon(iBars, slot)
+		_showWetIcon(iBars, slot)
 	Else
-		iBars.releaseIcon(slwGetModName(), getIconNameForSlot(WET_STATE, slot))
-		wet_state_prv[slot] = EMPTY
+		_hideWetIcon(iBars, slot)
 	EndIf
 	If target && _bloodOn(slot)
 		_loadBloodIcon(iBars, slot)
@@ -302,7 +342,16 @@ Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 			dirt_state_prv[slot] = dirtCurr
 		EndIf
 	EndIf
-	If _wetOn(slot)
+	Bool wetOn = _wetOn(slot)
+	If slot == 0 && wetOn != _wetLoaded
+		; Frostfall was switched on or off
+		If wetOn
+			_showWetIcon(iBars, slot)
+		Else
+			_hideWetIcon(iBars, slot)
+		EndIf
+	EndIf
+	If wetOn
 		Int wetCurr = percentToState9NotStrict(getWetPercentFor(target))
 		If wet_state_prv[slot] == EMPTY || wet_state_prv[slot] != wetCurr
 			setIconStatus(iBars, getIconNameForSlot(WET_STATE, slot), wetCurr)
@@ -354,10 +403,23 @@ Int Function getDirtPercentFor(Actor target)
 	Return clampInt((pct * 100.0) as Int, 0, 100)
 EndFunction
 
-; Wetness 0-100: (wetness - dry) / (cap - dry). NG exposes the cap but not the
-; dry level, so NG uses its ini default (1). Redux's settings are absent when
-; its settings loader never ran; then the defaults (cap 10, dry 1) apply.
+; Wetness 0-100: Wet Function's, for the player Frostfall's too, whichever is
+; the wetter
 Int Function getWetPercentFor(Actor target)
+	Int pct = _wetFunctionPercent(target)
+	If target == PlayerRef && _frostfallRuns()
+		Int frostfall = clampInt((_ffWetness.GetValue() / 7.0) as Int, 0, 100)
+		If frostfall > pct
+			Return frostfall
+		EndIf
+	EndIf
+	Return pct
+EndFunction
+
+; (wetness - dry) / (cap - dry). NG exposes the cap but not the dry level, so
+; NG uses its ini default (1). Redux's settings are absent when its settings
+; loader never ran; then the defaults (cap 10, dry 1) apply.
+Int Function _wetFunctionPercent(Actor target)
 	If !Plugin_WetFunction
 		Return 0
 	EndIf
@@ -476,6 +538,22 @@ EndFunction
 Function _loadDirtIcon(slw_bars iBars, Int slot)
 	String[] d = StringUtil.Split("Clean,Fresh,Dusty,Slightly Dirty,Dirty,Grimy,Very Dirty,Filthy,Reeking", ",")
 	loadStageIcon(config, iBars, DIRT_STATE, slot, iconbasepath + "dirt/dirt", d)
+EndFunction
+
+; the flag is claimed before the external load call, as in slw_module_sunhelm
+Function _showWetIcon(slw_bars iBars, Int slot)
+	If slot == 0
+		_wetLoaded = true
+	EndIf
+	_loadWetIcon(iBars, slot)
+EndFunction
+
+Function _hideWetIcon(slw_bars iBars, Int slot)
+	If slot == 0
+		_wetLoaded = false
+	EndIf
+	wet_state_prv[slot] = EMPTY
+	iBars.releaseIcon(slwGetModName(), getIconNameForSlot(WET_STATE, slot))
 EndFunction
 
 Function _loadWetIcon(slw_bars iBars, Int slot)

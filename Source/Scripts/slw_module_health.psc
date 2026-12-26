@@ -7,11 +7,15 @@ Critical Injury): the injury icon is a four-step check of them.
 Diseases: every vanilla disease is a spell the actor holds, which is stage 1.
 SunHelm Diseases makes each one a three-stage chain by adding stage 2 and 3
 spells (a stage spell replaces the one before), and brings seven diseases of
-its own with the same three stages. The disease icon shows the worst stage
-across all of them, and only while one is held: it needs no other mod, so it
-must not take a bar position on every install. The scan is up to 50 spell
-checks, so its result is reused for DISEASE_RECHECK seconds; diseases move
-in game hours.
+its own with the same three stages. Realistic Needs and Diseases (4.0.4) adds
+spells for its stages 1 and 2 on top of six vanilla diseases, which stay held:
+icon stages 2 and 3. iNeed (4.0.4) gives a disease a stage of its own, 1 to 4,
+which it keeps in a global (4 shares the icon's last stage); with that setting
+off its stomach rot is one more plain spell. The disease icon shows the worst
+stage across all of them, and only while one is held: it needs no other mod,
+so it must not take a bar position on every install. The scan is up to 60
+spell checks, so its result is reused for DISEASE_RECHECK seconds; diseases
+move in game hours.
 
 Encumbered (4.0.0): what the player carries against what they can carry, two
 actor values, so it needs no other mod either and is shown the same way: only
@@ -21,6 +25,8 @@ import slw_util
 
 Bool Property Plugin_BladeBlunt = false auto hidden
 Bool Property Plugin_SunHelmDiseases = false auto hidden
+Bool Property Plugin_RND = false auto hidden
+Bool Property Plugin_INeed = false auto hidden
 
 slw_config Property config Auto
 Actor Property PlayerRef Auto
@@ -29,6 +35,8 @@ Spell[] _injury      ; stage 1..3 = index 0..2
 Spell[] _disease1
 Spell[] _disease2
 Spell[] _disease3
+; _SNDiseaseStage, None without iNeed
+GlobalVariable _inDisease
 
 String INJURY_STATE = "Injuries"
 String DISEASE_STATE = "Diseases"
@@ -58,6 +66,8 @@ EndFunction
 Function resetInterface()
 	Plugin_BladeBlunt = false
 	Plugin_SunHelmDiseases = false
+	Plugin_RND = false
+	Plugin_INeed = false
 	_injury_prv = EMPTY
 	_disease_prv = EMPTY
 	_diseaseLoaded = false
@@ -81,23 +91,25 @@ Function initInterface()
 			WriteLog("ModuleHealth: the Blade and Blunt injury spells were not found (4.0 or newer is needed)", 2)
 		EndIf
 	EndIf
-	; again when SunHelm Diseases came or went since the lists were built: its
-	; stage 2 and 3 replace the vanilla spell, so a list without them loses a
-	; disease once it worsens
-	If !_disease1 || Plugin_SunHelmDiseases != isSunHelmDiseasesReady()
+	; again when a mod with stages of its own came or went since the lists were
+	; built: SunHelm Diseases' stage 2 and 3 replace the vanilla spell, so a
+	; list without them loses a disease once it worsens
+	If !_disease1 || Plugin_SunHelmDiseases != isSunHelmDiseasesReady() || Plugin_RND != isRNDReady() || Plugin_INeed != isINeedReady()
 		_resolveDiseases()
 	EndIf
 EndFunction
 
 ; The disease lists, built on the first load and again whenever SunHelm
-; Diseases comes or goes: 15 vanilla spells (7 diseases incl. Sanguinare
-; Vampiris, their trap variants, Dragonborn's Droops), then SunHelm Diseases
-; when it is loaded. A stage cached from the old lists is dropped.
+; Diseases, RND or iNeed comes or goes: 15 vanilla spells (7 diseases incl.
+; Sanguinare Vampiris, their trap variants, Dragonborn's Droops), then the
+; spells of those that are loaded. A stage cached from the old lists is dropped.
 Function _resolveDiseases()
 	Spell[] s1 = new Spell[24]
-	Spell[] s2 = new Spell[14]
-	Spell[] s3 = new Spell[14]
+	Spell[] s2 = new Spell[24]
+	Spell[] s3 = new Spell[24]
 	Int n1 = 0
+	Int n2 = 0
+	Int n3 = 0
 	n1 = _add(s1, n1, 0x0B877C, "Skyrim.esm")   ; Ataxia
 	n1 = _add(s1, n1, 0x0B877E, "Skyrim.esm")   ; Bone Break Fever
 	n1 = _add(s1, n1, 0x0B877F, "Skyrim.esm")   ; Brain Rot
@@ -126,7 +138,6 @@ Function _resolveDiseases()
 		n1 = _add(s1, n1, 0x000840, p)   ; Swamp Fever
 		n1 = _add(s1, n1, 0x000849, p)   ; Astral Vapors
 		; stage 2
-		Int n2 = 0
 		n2 = _add(s2, n2, 0x00083C, p)
 		n2 = _add(s2, n2, 0x00083E, p)
 		n2 = _add(s2, n2, 0x000841, p)
@@ -142,7 +153,6 @@ Function _resolveDiseases()
 		n2 = _add(s2, n2, 0x000856, p)
 		n2 = _add(s2, n2, 0x000858, p)
 		; stage 3
-		Int n3 = 0
 		n3 = _add(s3, n3, 0x00083B, p)
 		n3 = _add(s3, n3, 0x00083F, p)
 		n3 = _add(s3, n3, 0x000842, p)
@@ -158,11 +168,37 @@ Function _resolveDiseases()
 		n3 = _add(s3, n3, 0x000857, p)
 		n3 = _add(s3, n3, 0x000859, p)
 	EndIf
+	Plugin_RND = isRNDReady()
+	If Plugin_RND
+		WriteLog("ModuleHealth: RealisticNeedsandDiseases.esp found")
+		String r = "RealisticNeedsandDiseases.esp"
+		; RND_Disease<name>Stage1
+		n2 = _add(s2, n2, 0x00A530, r)   ; Ataxia
+		n2 = _add(s2, n2, 0x00F623, r)   ; Bone Break Fever
+		n2 = _add(s2, n2, 0x00F62D, r)   ; Brain Rot
+		n2 = _add(s2, n2, 0x00F61C, r)   ; Rattles
+		n2 = _add(s2, n2, 0x00F0AE, r)   ; Rockjoint
+		n2 = _add(s2, n2, 0x00F0B4, r)   ; Witbane
+		; RND_Disease<name>Stage2
+		n3 = _add(s3, n3, 0x00A534, r)
+		n3 = _add(s3, n3, 0x00F625, r)
+		n3 = _add(s3, n3, 0x00F62F, r)
+		n3 = _add(s3, n3, 0x00F61E, r)
+		n3 = _add(s3, n3, 0x00F0AF, r)
+		n3 = _add(s3, n3, 0x00F0B2, r)
+	EndIf
+	Plugin_INeed = isINeedReady()
+	_inDisease = None
+	If Plugin_INeed
+		WriteLog("ModuleHealth: iNeed.esp found")
+		_inDisease = Game.GetFormFromFile(0x01E2D2, "iNeed.esp") as GlobalVariable   ; _SNDiseaseStage
+		n1 = _add(s1, n1, 0x03B2D2, "iNeed.esp")   ; _SNDisSalmonVanillaSpell, stomach rot without stages
+	EndIf
 	_disease1 = s1
 	_disease2 = s2
 	_disease3 = s3
 	_diseaseCheckedAt = -1.0
-	WriteLog("ModuleHealth: " + n1 + " disease spells resolved")
+	WriteLog("ModuleHealth: " + (n1 + n2 + n3) + " disease spells resolved")
 EndFunction
 
 Int Function _add(Spell[] list, Int n, Int formId, String plugin)
@@ -332,11 +368,15 @@ Int Function getDiseaseStage(Actor target)
 	If !_disease1
 		_resolveDiseases()
 	EndIf
-	If _hasAny(target, _disease3)
+	Int own = 0
+	If _inDisease
+		own = clampInt(_inDisease.GetValue() as Int, 0, 3)
+	EndIf
+	If own == 3 || _hasAny(target, _disease3)
 		Return 3
-	ElseIf _hasAny(target, _disease2)
+	ElseIf own == 2 || _hasAny(target, _disease2)
 		Return 2
-	ElseIf _hasAny(target, _disease1)
+	ElseIf own == 1 || _hasAny(target, _disease1)
 		Return 1
 	EndIf
 	Return 0

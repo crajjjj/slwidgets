@@ -62,7 +62,8 @@ Bool property module_paf_poo = True auto hidden
 Bool property module_defeat_enabled = True auto hidden
 ; 3.0.0 icons, player switches. Dirtiness, wetness and baby health are also
 ; per NPC slot (MOD_DIRT, MOD_WET, MOD_BABY); the rest are player only. The
-; food, cold and fatigue switches also cover Survival Mode (3.4.1).
+; food, thirst, cold and fatigue switches cover every needs mod
+; slw_module_sunhelm reads, not SunHelm alone.
 Bool property module_sh_food = True auto hidden
 Bool property module_sh_thirst = True auto hidden
 Bool property module_sh_cold = True auto hidden
@@ -1579,7 +1580,7 @@ String Function editorToggles()
 
 	s += "|h=$SLW_Hygiene"
 	s += _editorToggle("module_dirtiness", "$SLW_Dirtiness_Icon", "$SLW_Dirtiness_Info", module_dirtiness, module_hygiene.Plugin_Bathing || module_hygiene.Plugin_DirtAndBlood)
-	s += _editorToggle("module_wetness", "$SLW_Wetness_Icon", "$SLW_Wetness_Info", module_wetness, module_hygiene.Plugin_WetFunction)
+	s += _editorToggle("module_wetness", "$SLW_Wetness_Icon", "$SLW_Wetness_Info", module_wetness, module_hygiene.canShowWetness())
 	s += _editorToggle("module_blood", "$SLW_Blood_Icon", "$SLW_Blood_Info", module_blood, module_hygiene.Plugin_JustBlood || module_hygiene.Plugin_DirtAndBlood)
 
 	s += "|h=$SLW_SPH"

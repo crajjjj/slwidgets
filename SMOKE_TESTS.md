@@ -174,6 +174,23 @@ Pre-release checklist. Each scenario should be verified in-game or by code inspe
 | 11b.7 | P1 | NPC Tracking page | Each slot lists Blood and Wounds, off by default; a settings preset round-trips `module_blood`, `module_wounds` and `npc.N.blood` / `npc.N.wounds` | slw_config |
 | 11b.8 | P2 | Maintenance page | Rows for Survival Mode, Survival Mode Improved, Dirt and Blood, Just Blood and Combat Wound | slw_menu |
 
+## 11c. 4.0.4 sources (iNeed, Realistic Needs and Diseases, Frostfall)
+
+| # | P | Scenario | Expected | Scripts |
+|---|---|----------|----------|---------|
+| 11c.1 | P0 | None of the three installed | No link errors and no new errors in the Papyrus log; Food / Thirst / Cold / Fatigue / Wetness behave as before | slw_module_sunhelm, slw_interface_ineed |
+| 11c.2 | P0 | iNeed, no SunHelm or Survival Mode | Food, Thirst and Fatigue show, Cold greyed; the icon passes Peckish / Slightly Dry / Tired when iNeed's first notification comes, reaches stages 6-8 with its three penalties; eating brings it back | slw_module_sunhelm, slw_interface_ineed |
+| 11c.3 | P1 | iNeed: one rate set to none, then iNeed switched off | That icon goes away; then all three; switched on again they return | slw_module_sunhelm |
+| 11c.4 | P0 | RND started (`RND_State` 1), no other needs mod | The three icons show; `set RND_HungerPoints to` 5 / 30 / 60 / 120 / 240 gives stages 1 / 3 / 4 / 6 / 8 | slw_module_sunhelm |
+| 11c.5 | P1 | RND, player a vampire | Food and Thirst go away, Fatigue stays; the mortal vampire setting brings them back | slw_module_sunhelm |
+| 11c.6 | P1 | RND or iNeed, a disease left alone | Diseases goes to stage 2 and 3 as the mod's own stages come; a cure removes the icon | slw_module_health |
+| 11c.7 | P0 | Frostfall started, no other cold source | Cold at stage 1 in mild weather, the snowflake from about exposure 40, stage 8 from 100; Wetness reaches stage 8 after a swim and dries off by a fire | slw_module_sunhelm, slw_module_hygiene |
+| 11c.8 | P0 | Frostfall switched off and on in its MCM during play, no Wet Function | Cold and Wetness go away and come back within an update, with no menu opened | slw_module_hygiene `_wetLoaded` |
+| 11c.9 | P2 | Frostfall and Wet Function | The player's wetness shows the wetter; NPC slots show Wet Function's only | slw_module_hygiene |
+| 11c.10 | P2 | SunHelm or Survival Mode next to any of the three | The icons show SunHelm's, then Survival Mode's value; stopping that need hands its icon on | slw_module_sunhelm |
+| 11c.11 | P2 | One of the three added to or removed from a running save | Picked up on the next load, icons gone without errors after a removal | slw_module_sunhelm, slw_module_hygiene, slw_module_health |
+| 11c.12 | P2 | Maintenance page | Rows for iNeed, Realistic Needs and Diseases and Frostfall | slw_menu |
+
 ## 12. Widget Controller Update Loop
 
 | # | P | Scenario | Expected | Scripts |
