@@ -98,6 +98,7 @@ None of these are required. SL Widgets detects them at runtime and silently skip
 - SPH - Skyrim Pubic Hair 2.0+
 - YPS Immersive Fashion 6.9.2 (hair)
 - Stress and Fear
+- Advanced Nudity Detection 4.1.5 or newer (modesty)
 - Blade and Blunt 4.0+
 - Just Blood - Dirt and Blood Lite
 - Combat Wound (with SlaveTats and Fade Tattoos)

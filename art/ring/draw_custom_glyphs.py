@@ -6,8 +6,9 @@ Each file has the shape of a game-icons file (512 viewBox, background square
 first, white glyph after) so build_icons.py loads them like any other glyph.
 Evenodd fill makes the inner shapes holes. The glyphs: vulva, anus, ovum,
 belly (pregnant torso), sperm, sun-simple, snowflake-simple, the hair
-stages pubic-0..5, armpit-0..6 and hair-0..8 (head hair), blood (a splatter), wound (three claw
-slashes), goblet (with a drop falling into it) and the badges dots-1..4.
+stages pubic-0..5, armpit-0..6 and hair-0..8 (head hair), the clothes on
+hangers modesty-0..7, top-0..4 and bottom-0..4, blood (a splatter), wound
+(three claw slashes), goblet (with a drop falling into it) and the badges dots-1..4.
 """
 import math
 import os
@@ -311,6 +312,95 @@ HAIR_STAGES = [
 ]
 for i, make in enumerate(HAIR_STAGES):
     write_raw(f"hair-{i}", make())
+
+
+# --- modesty (4.0.6, Advanced Nudity Detection): clothes on a hanger, a glyph
+# per rank, drawn full. Each rank wears less, the last hangs empty: a whole
+# outfit, a top on the same hanger, a skirt on one with clips. The cloth is
+# solid with a gap cut around it (a mask), so the hanger behind stays apart.
+HOOK = "M256,92 C256,70 288,66 288,42 C288,20 262,10 242,20 C232,26 226,34 226,44"
+ARMS = "M256,92 L92,176 M256,92 L420,176"
+CLIPBAR = "M96,120 L416,120"
+
+
+def mirrored(points):
+    """A closed outline from its right half, top to bottom."""
+    pts = points + [(512 - x, y) for x, y in reversed(points)]
+    return "M" + " L".join(f"{x:.0f},{y:.0f}" for x, y in pts) + " Z"
+
+
+def hung(cloth, back, w=22, gap=44):
+    """cloth: outlines, solid. back: strokes behind it, kept off it by a gap."""
+    d = " ".join(cloth)
+    return (f'<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><path fill="#fff" d="M-9-9h530v530h-530z"/>'
+            f'<path fill="#000" stroke="#000" stroke-width="{gap}" stroke-linejoin="round" d="{d}"/></mask>'
+            f'<g mask="url(#m)">{hstroke(back, w)}</g>'
+            f'<path fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round" d="{d}"/>')
+
+
+def straps(y, x0=316, x1=330):
+    return hstroke(f"M{x0},126 L{x1},{y} M{512 - x0},126 L{512 - x1},{y}", 16)
+
+
+SLEEVE_L = mirrored([(256, 150), (300, 100), (372, 128), (462, 372), (398, 398), (350, 236), (342, 300), (424, 496)])
+SLEEVE_S = mirrored([(256, 150), (300, 100), (372, 128), (430, 222), (372, 256), (348, 214), (336, 290), (408, 496)])
+KNEE = mirrored([(256, 176), (298, 106), (346, 122), (340, 214), (322, 268), (398, 440)])
+SHORT = mirrored([(256, 214), (334, 178), (338, 232), (320, 276), (384, 384)])
+SLIP = mirrored([(256, 226), (334, 188), (334, 240), (326, 276), (344, 338)])
+BAND = mirrored([(256, 206), (340, 196), (340, 244), (256, 250)])
+HANGER = "M256,92 L436,212 C452,224 446,242 428,242 L84,242 C66,242 60,224 76,212 Z"
+# folded over the hanger's bar, a long end in front and a short one behind
+SCARF = ["M150,196 L236,196 L236,426 L214,402 L193,426 L172,402 L150,426 Z", "M260,196 L322,196 L322,338 L302,316 L281,338 L260,316 Z"]
+
+
+def lowered(glyph, dy, k=1.0):
+    """What is small moves down to the middle, and grows a little."""
+    return f'<g transform="translate({256 - 256 * k:.0f} {dy}) scale({k})">{glyph}</g>'
+
+
+def empty(d, more=""):
+    return lowered(hstroke(d, 28) + more, 122) + sparkle(412, 128, 1.1) + sparkle(116, 178, 0.7)
+
+
+MODESTY_STAGES = [
+    lambda: hung([SLEEVE_L], HOOK),
+    lambda: hung([SLEEVE_S], HOOK),
+    lambda: hung([KNEE], HOOK + ARMS),
+    lambda: lowered(hung([SHORT], HOOK + ARMS) + straps(182), 40),
+    lambda: lowered(hung([SLIP], HOOK + ARMS) + straps(190), 50, 1.1),
+    lambda: lowered(hung([BAND], HOOK + ARMS) + straps(198), 90, 1.15),
+    lambda: lowered(hung(SCARF, HOOK + HANGER, 22, 36), 40),
+    lambda: empty(HOOK + HANGER),
+]
+SHIRT_L = mirrored([(256, 150), (300, 100), (372, 128), (462, 372), (398, 398), (350, 236), (350, 420)])
+SHIRT_S = mirrored([(256, 178), (300, 104), (372, 128), (430, 222), (372, 256), (346, 214), (344, 380)])
+TOP_STAGES = [
+    lambda: hung([SHIRT_L], HOOK),
+    lambda: hung([SHIRT_S], HOOK),
+    lambda: lowered(hung([BAND], HOOK + ARMS) + straps(198), 90, 1.15),
+    lambda: lowered(hung(SCARF, HOOK + HANGER, 22, 36), 40),
+    lambda: empty(HOOK + HANGER),
+]
+
+
+def clips(y=120):
+    return "".join(f'<rect fill="#fff" x="{x - 22}" y="{y - 26}" width="44" height="72" rx="8"/>' for x in (136, 376))
+
+
+def skirt(hem, flare):
+    return mirrored([(372, 178), (386, 214), (flare, hem)])
+
+
+BOTTOM_STAGES = [
+    lambda: hung([skirt(496, 448)], HOOK + CLIPBAR) + clips(),
+    lambda: hung([skirt(392, 428)], HOOK + CLIPBAR) + clips(),
+    lambda: lowered(hung([skirt(286, 408)], HOOK + CLIPBAR) + clips(), 80),
+    lambda: lowered(hung([mirrored([(372, 178), (374, 206)])], HOOK + CLIPBAR) + clips(), 110),
+    lambda: empty(HOOK + CLIPBAR, clips()),
+]
+for prefix, stages in (("modesty", MODESTY_STAGES), ("top", TOP_STAGES), ("bottom", BOTTOM_STAGES)):
+    for i, make in enumerate(stages):
+        write_raw(f"{prefix}-{i}", make())
 
 
 # --- blood: a splatter, an uneven blot of overlapping discs with tapered spikes

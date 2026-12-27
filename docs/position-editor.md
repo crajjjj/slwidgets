@@ -66,6 +66,7 @@ The game freezes while the menu is open, but the widgets keep updating, so a cha
 | **Hair Length Icon Enabled** | `yps-ImmersivePiercing.esp`, its hair control switched on | Head hair length (9 stages, player only) |
 | **Baby Health Icon Enabled** | `BeeingFemale.esm` | Unborn health while pregnant (9 stages), also per NPC slot |
 | **Stress / Fear Icon Enabled** | `Stress and Fear.esp` | Stress (9 stages) and phobia count (player only) |
+| **Modesty Icon Enabled** | `Advanced Nudity Detection.esp`, **Use Dynamic Modesty** on in its menu | Immodesty rank: one icon (8 stages) with strict rules, one each for top and bottom (5 stages) without (player only) |
 | **Injuries Icon Enabled** | `BladeAndBlunt.esp` | Injury severity (4 stages, player only) |
 | **Diseases Icon Enabled** | none (SunHelm Diseases, Realistic Needs and Diseases, or iNeed for stages 2 and 3) | Worst disease stage, shown only while a disease is held (player only) |
 | **Encumbered Icon Enabled** | none | Carried weight, shown only from 90% of the limit on (player only) |

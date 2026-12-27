@@ -216,6 +216,20 @@ Pre-release checklist. Each scenario should be verified in-game or by code inspe
 | 11e.7 | P1 | No YPS | SPH's icons as before, the Hair Length switch greyed, Maintenance says Not Found, nothing new in the Papyrus log | slw_module_sph, slw_menu |
 | 11e.8 | P2 | Each icon style | Nine different pictures, readable at bar size | build_icons |
 
+## 11f. 4.0.6 Modesty from Advanced Nudity Detection
+
+| # | P | Scenario | Expected | Scripts |
+|---|---|----------|----------|---------|
+| 11f.1 | P0 | AND with dynamic modesty and strict rules on; jump to a rank on its Strict Modesty page, close the menu | One Modesty icon, on that rank within an update; its caption is the title on AND's page | slw_module_stress `getModestyStage` |
+| 11f.2 | P0 | Strict rules switched off in AND's menu | The one icon goes, Modesty Top and Modesty Bottom come, each on its own rank | slw_module_stress `_updateModesty` |
+| 11f.3 | P0 | Dynamic modesty switched off, then on | All modesty icons go and the switch greys; on again they are back | slw_module_stress `canShowModesty` |
+| 11f.4 | P1 | Wait game hours undressed until AND announces an upgrade | The icon follows the message | slw_module_stress |
+| 11f.5 | P1 | Update a save from before the icons | The switch is on and the icon is there after the load; switched off, saved and loaded it stays off | slw_config `_defaultNewSwitches` |
+| 11f.6 | P1 | Stress and Fear with and without AND, AND without Stress and Fear | Stress and fear icons as before; without Stress and Fear their switches grey while Modesty works | slw_module_stress, slw_config `editorToggles` |
+| 11f.7 | P1 | No AND | No modesty icon, the switch greyed, Maintenance says Not Found, nothing new in the Papyrus log | slw_module_stress, slw_menu |
+| 11f.8 | P2 | Each icon style | Eight and twice five different pictures, readable at bar size | build_icons |
+| 11f.9 | P1 | On the SKSE menu press **Reset modules** and right after it switch the Modesty icon off | The icon goes; switched on again it is back on its rank | slw_module_stress `resetInterface` |
+
 ## 12. Widget Controller Update Loop
 
 | # | P | Scenario | Expected | Scripts |

@@ -378,6 +378,48 @@ One stage per phobia held.
 </div>
 
 
+#### Modesty (Advanced Nudity Detection, strict rules)
+
+New in 4.0.6. AND's ranks: Modest, Reasonable, Relaxed, Comfortable, Tease, Brazen, Immodest, Shameless.
+
+<div class="icon-grid" markdown>
+
+<figure class="icon-cell"><img src="../assets/icons/and_modesty_0.png" alt="and_modesty stage 0"><figcaption>0</figcaption></figure>
+<figure class="icon-cell"><img src="../assets/icons/and_modesty_2.png" alt="and_modesty stage 2"><figcaption>2</figcaption></figure>
+<figure class="icon-cell"><img src="../assets/icons/and_modesty_5.png" alt="and_modesty stage 5"><figcaption>5</figcaption></figure>
+<figure class="icon-cell"><img src="../assets/icons/and_modesty_7.png" alt="and_modesty stage 7"><figcaption>7</figcaption></figure>
+
+</div>
+
+
+#### Modesty, top (Advanced Nudity Detection)
+
+New in 4.0.6. Without the strict rules: Shy, Comfortable, Brazen, Immodest, Shameless.
+
+<div class="icon-grid" markdown>
+
+<figure class="icon-cell"><img src="../assets/icons/and_top_0.png" alt="and_top stage 0"><figcaption>0</figcaption></figure>
+<figure class="icon-cell"><img src="../assets/icons/and_top_1.png" alt="and_top stage 1"><figcaption>1</figcaption></figure>
+<figure class="icon-cell"><img src="../assets/icons/and_top_3.png" alt="and_top stage 3"><figcaption>3</figcaption></figure>
+<figure class="icon-cell"><img src="../assets/icons/and_top_4.png" alt="and_top stage 4"><figcaption>4</figcaption></figure>
+
+</div>
+
+
+#### Modesty, bottom (Advanced Nudity Detection)
+
+New in 4.0.6. The same five ranks.
+
+<div class="icon-grid" markdown>
+
+<figure class="icon-cell"><img src="../assets/icons/and_bottom_0.png" alt="and_bottom stage 0"><figcaption>0</figcaption></figure>
+<figure class="icon-cell"><img src="../assets/icons/and_bottom_1.png" alt="and_bottom stage 1"><figcaption>1</figcaption></figure>
+<figure class="icon-cell"><img src="../assets/icons/and_bottom_3.png" alt="and_bottom stage 3"><figcaption>3</figcaption></figure>
+<figure class="icon-cell"><img src="../assets/icons/and_bottom_4.png" alt="and_bottom stage 4"><figcaption>4</figcaption></figure>
+
+</div>
+
+
 #### Injuries (Blade and Blunt)
 
 Unhurt, Minor, Major, Critical.

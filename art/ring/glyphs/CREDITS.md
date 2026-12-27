@@ -44,6 +44,9 @@ background square at render time. The hand-drawn glyphs are part of SL Widgets.
 | `pubic-0.svg` .. `pubic-5.svg` | SL Widgets (hand-drawn, see draw_custom_glyphs.py) | GPLv3 with the mod |
 | `armpit-0.svg` .. `armpit-6.svg` | SL Widgets (hand-drawn, see draw_custom_glyphs.py) | GPLv3 with the mod |
 | `hair-0.svg` .. `hair-8.svg` | SL Widgets (hand-drawn, see draw_custom_glyphs.py) | GPLv3 with the mod |
+| `modesty-0.svg` .. `modesty-7.svg` | SL Widgets (hand-drawn, see draw_custom_glyphs.py) | GPLv3 with the mod |
+| `top-0.svg` .. `top-4.svg` | SL Widgets (hand-drawn, see draw_custom_glyphs.py) | GPLv3 with the mod |
+| `bottom-0.svg` .. `bottom-4.svg` | SL Widgets (hand-drawn, see draw_custom_glyphs.py) | GPLv3 with the mod |
 | `embryo.svg` | Lorc | [game-icons.net](https://game-icons.net/) (lorc/embryo.svg) |
 | `broken-heart.svg` | Lorc | [game-icons.net](https://game-icons.net/) (lorc/broken-heart.svg) |
 | `chained-heart.svg` | Lorc | [game-icons.net](https://game-icons.net/) (lorc/chained-heart.svg) |

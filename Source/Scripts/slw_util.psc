@@ -218,6 +218,10 @@ Bool Function isStressFearReady() Global
 	Return isDependencyReady("Stress and Fear.esp")
 EndFunction
 
+Bool Function isANDReady() Global
+	Return isDependencyReady("Advanced Nudity Detection.esp")
+EndFunction
+
 Bool Function isBladeBluntReady() Global
 	Return isDependencyReady("BladeAndBlunt.esp")
 EndFunction

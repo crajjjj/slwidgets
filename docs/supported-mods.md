@@ -103,7 +103,7 @@ NPC support: **No** — all needs mods use player-only APIs. These icons show on
 
 ## Survival, hygiene and health (3.0.0)
 
-Stage icons, all of them, drawn in both [icon styles](customization.md#icon-styles) since 3.4.0. Survival Mode, Dirt and Blood, Just Blood and Combat Wound joined in 3.4.1; iNeed, Realistic Needs and Diseases and Frostfall in 4.0.4; SexLab Survival in 4.0.5; YPS Immersive Fashion in 4.0.6.
+Stage icons, all of them, drawn in both [icon styles](customization.md#icon-styles) since 3.4.0. Survival Mode, Dirt and Blood, Just Blood and Combat Wound joined in 3.4.1; iNeed, Realistic Needs and Diseases and Frostfall in 4.0.4; SexLab Survival in 4.0.5; YPS Immersive Fashion and Advanced Nudity Detection in 4.0.6.
 
 Food, Thirst, Cold and Fatigue each show one mod, the first in this order that runs the need: SunHelm, Survival Mode, then iNeed and Realistic Needs and Diseases (food, thirst, fatigue) or Frostfall (cold). Frostfall with iNeed or Realistic Needs and Diseases fills all four.
 
@@ -238,6 +238,21 @@ NPC support: **Yes**, off by default per slot.
 |------|-------------|
 | **Stress** | 9 stages from Calm to Breaking: the mod's stress total |
 | **Fear** | The phobias held, one stage each up to 8+, rechecked every 15 seconds. The mod has no fear number: a phobia is a spell it adds when a creature type hurts you badly and removes when you conquer it |
+
+NPC support: **No**.
+
+### Advanced Nudity Detection
+
+*Requires:* `Advanced Nudity Detection.esp` 4.1.5 or newer, with **Use Dynamic Modesty** on in its menu
+
+| Icon | Description |
+|------|-------------|
+| **Modesty** | *Since 4.0.6.* With **Use Strict Rules** on in its menu: your immodesty rank, Modest, Reasonable, Relaxed, Comfortable, Tease, Brazen, Immodest, Shameless |
+| **Modesty top, Modesty bottom** | *Since 4.0.6.* With **Use Strict Rules** off: a rank each, Shy, Comfortable, Brazen, Immodest, Shameless |
+
+The icons show the rank, how little you are comfortable wearing, not what you have on. Advanced Nudity Detection reviews it every game hour. One switch covers all three, and the ones that fit its rules show up by themselves.
+
+No icon and a greyed switch mean that **Use Dynamic Modesty** is off. The menu offers it only with Dynamic Feminine Female Modesty Animations installed, or when another mod turns it on.
 
 NPC support: **No**.
 
