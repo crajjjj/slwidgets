@@ -119,6 +119,15 @@ Int Function getBabyHealthFor(Actor target)
 	Return clampInt(StorageUtil.GetFloatValue(target, "FW.UnbornHealth", 100.0) as Int, 0, 100)
 EndFunction
 
+; The Toggles page's note beside the switch: "<the mod read>,<the unborn
+; child's health now>"
+String Function editorInfo()
+	If !isPregnant(PlayerRef)
+		Return "BeeingFemale,not pregnant"
+	EndIf
+	Return "BeeingFemale," + getBabyHealthFor(PlayerRef) + "%"
+EndFunction
+
 Function _loadBabyIcon(slw_bars iBars, Int slot)
 	String[] d = StringUtil.Split("Healthy,Strong,Stable,Fine,Weak,At Risk,Critical,Failing,Miscarrying", ",")
 	loadStageIcon(config, iBars, BABY_STATE, slot, iconbasepath + "babyhealth/baby", d)

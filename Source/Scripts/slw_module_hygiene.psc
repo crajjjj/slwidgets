@@ -517,6 +517,55 @@ Int Function getBloodStage(Actor target)
 	Return stage
 EndFunction
 
+; The Toggles page's note beside a switch: "<the mods read>,<the player's
+; level now>", worked out as onWidgetStatusUpdate does. what: 0 dirt, 1
+; wetness, 2 blood, 3 wounds. Call only for an icon a mod found here feeds.
+String Function editorInfo(Int what)
+	String source = ""
+	Int stage = 0
+	Int dnb = 0
+	If what == 0
+		If Plugin_Bathing
+			source = "Bathing in Skyrim"
+		EndIf
+		If !Plugin_DirtAndBlood
+			Return source + "," + getDirtPercentFor(PlayerRef) + "%"
+		EndIf
+		; Dirt and Blood has four levels and no percent: the worse of the two
+		source = addSource(source, "Dirt and Blood")
+		stage = percentToState9NotStrict(getDirtPercentFor(PlayerRef))
+		dnb = (_dnbPlayerState() % 10) * 2
+		If dnb > stage
+			stage = dnb
+		EndIf
+		Return source + ",stage " + stage + "/8"
+	ElseIf what == 1
+		If Plugin_WetFunctionNG
+			source = "Wet Function NG"
+		ElseIf Plugin_WetFunction
+			source = "Wet Function Redux"
+		EndIf
+		If _frostfallRuns()
+			source = addSource(source, "Frostfall")
+		EndIf
+		Return source + "," + getWetPercentFor(PlayerRef) + "%"
+	ElseIf what == 2
+		stage = getBloodStage(PlayerRef)
+		If Plugin_JustBlood
+			source = "Just Blood"
+		EndIf
+		If Plugin_DirtAndBlood
+			source = addSource(source, "Dirt and Blood")
+			dnb = _dnbPlayerState() - 10
+			If dnb > stage
+				stage = dnb
+			EndIf
+		EndIf
+		Return source + ",stage " + stage + "/4"
+	EndIf
+	Return "Combat Wound," + countText(getWoundCount(PlayerRef), "wound", "wounds")
+EndFunction
+
 ; The wounds the actor wears, through SlaveTats' own query (it returns true
 ; on an error, and then nothing counts)
 Int Function getWoundCount(Actor target)

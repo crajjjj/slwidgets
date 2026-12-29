@@ -69,6 +69,25 @@ Function _releaseParasiteIcons(slw_bars iBars, Int slot)
 	iBars.releaseIcon(slwGetModName(), getIconNameForSlot(Parasites_ChaurusWormVag, slot))
 EndFunction
 
+; The Toggles page's note beside a switch: "<the mod read>,<whether the
+; player carries that parasite now>". kind: 0 spider eggs, 1 chaurus worm,
+; 2 vaginal chaurus worm, anything else the group's switch (no value). Call
+; only while isInterfaceActive().
+String Function editorInfo(Int kind)
+	String parasite = "SpiderEgg"
+	If kind < 0 || kind > 2
+		Return "SexLab Parasites,"
+	ElseIf kind == 1
+		parasite = "ChaurusWorm"
+	ElseIf kind == 2
+		parasite = "ChaurusWormVag"
+	EndIf
+	If isInfectedBySLP(slp, PlayerRef, parasite)
+		Return "SexLab Parasites,infected"
+	EndIf
+	Return "SexLab Parasites,not infected"
+EndFunction
+
 ;Parasites
  Function _reloadParasiteIcons(slw_bars iBars, Actor target, Int slot)
 	if isInfectedBySLP(slp, target,"SpiderEgg")

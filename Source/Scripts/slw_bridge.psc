@@ -7,7 +7,7 @@ is rejected by the VM without a trace, and the editor then shows nothing.
 Everything here forwards to slw_widget_controller, where iWant is in scope.}
 
 Int Function GetVersion() Global
-	Return 6
+	Return 7
 EndFunction
 
 slw_config Function _config() Global
@@ -30,6 +30,17 @@ String Function GetToggles() Global
 		Return ""
 	EndIf
 	Return c.editorToggles()
+EndFunction
+
+; The notes beside those switches (4.0.7): the mod each icon reads and what it
+; reports for the player now, "" while no game is loaded. A read of its own,
+; since it calls into the other mods. Format: slw_config.editorToggleInfo
+String Function GetToggleInfo() Global
+	slw_config c = _config()
+	If !c
+		Return ""
+	EndIf
+	Return c.editorToggleInfo()
 EndFunction
 
 ; One switch by its key (the property's name); the icons follow on the next

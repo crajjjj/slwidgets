@@ -43,6 +43,8 @@ The game freezes while the menu is open, but the widgets keep updating, so a cha
 
 *Since 3.2.* The player's icon switches, grouped by mod. A switch whose mod is not installed is greyed out and marked *(not installed)*. A switch applies within a second or two: the icon appears or goes while the menu is still open. The labels come from SL Widgets' own translation files, in the game's language.
 
+*Since 4.0.7.* Beside each switch the page names the mod that icon reads on your install, and what that mod reports for your character right now: a percent where the mod has one, otherwise the icon's stage (`stage 3/8`), a count or a word. Where several mods can feed one icon you see which one does (`Bathing in Skyrim + Dirt and Blood`, or the one needs mod that runs your hunger). It is read when the page opens and a few seconds after a click; **Refresh** reads it again. The switches of tracked NPCs have no such notes.
+
 ### Stage icon groups
 
 | Switch | Requires | Description |

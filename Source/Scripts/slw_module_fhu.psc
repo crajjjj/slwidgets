@@ -183,6 +183,12 @@ Int Function getCumPercentFor(Actor target, Int part)
 	Return GetCumPercent(target, FhuInflateQuest)
 EndFunction
 
+; The Toggles page's note beside a switch: "<the mod read>,<the player's fill
+; now>". part as in getCumPercentFor. Call only while isInterfaceActive().
+String Function editorInfo(Int part)
+	Return "Fill Her Up," + getCumPercentFor(PlayerRef, part) + "%"
+EndFunction
+
 Function _loadCumIcons(slw_bars iBars, Int slot)
 	String[] s = new String[9]
 	String[] d = new String[9]

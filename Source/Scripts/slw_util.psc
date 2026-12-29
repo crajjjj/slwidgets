@@ -387,6 +387,23 @@ Int Function shareToState9(Float share) Global
 	Return clampInt((share * 8.0) as Int, 0, 8)
 EndFunction
 
+; The Toggles page's notes (the modules' editorInfo, 4.0.7): one more name on
+; the list of the mods an icon reads, "A + B"
+String Function addSource(String list, String name) Global
+	If list == ""
+		Return name
+	EndIf
+	Return list + " + " + name
+EndFunction
+
+; "1 wound", "3 wounds"
+String Function countText(Int n, String one, String many) Global
+	If n == 1
+		Return (n As String) + " " + one
+	EndIf
+	Return (n As String) + " " + many
+EndFunction
+
 Int Function percentToState9(int percent) Global
 	if percent < 0
 		percent = 0

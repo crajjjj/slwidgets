@@ -148,6 +148,20 @@ Int[] Function getWearStatesFor(Actor target)
 	Return _readWearStates(target)
 EndFunction
 
+; The Toggles page's note beside a switch: "<the mod read>,<the player's
+; stage now>". part: 0 vaginal, 1 anal, 2 oral, anything else the group's
+; switch (no value). Call only while isInterfaceActive().
+String Function editorInfo(Int part)
+	If part < 0 || part > 2
+		Return "Apropos2,"
+	EndIf
+	Int[] states = _readWearStates(PlayerRef)
+	If !states || states.Length < 3
+		Return "Apropos2,"
+	EndIf
+	Return "Apropos2,stage " + states[part] + "/8"
+EndFunction
+
 Int[] Function _readWearStates(Actor target)
 	Float now = Utility.GetCurrentRealTime()
 	; a stamp ahead of the clock is from the last session

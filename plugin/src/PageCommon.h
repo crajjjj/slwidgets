@@ -149,13 +149,16 @@ namespace PageCommon
 			}
 		}
 
-		void DrawStatusLine(double a_now)
+		// True in the frame Refresh is pressed, for a page with a second read
+		bool DrawStatusLine(double a_now)
 		{
 			Colored(_statusIsError ? kWarn : kOk, _status.c_str());
 			Ui::SameLine(0.0f, -1.0f);
 			if (Ui::SmallButton("Refresh")) {
 				Request(a_now, true, true);
+				return true;
 			}
+			return false;
 		}
 
 		void SetStatus(std::string a_text, bool a_error)

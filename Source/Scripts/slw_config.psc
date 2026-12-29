@@ -1681,6 +1681,132 @@ String Function _editorToggle(String toggleKey, String label, String help, Bool 
 	Return "|t=" + toggleKey + "," + label + "," + help + "," + (on As Int) + "," + (installed As Int)
 EndFunction
 
+; ---------------------------------------------------------------------------
+; The notes beside the switches of the Toggles page (4.0.7): the mod each icon
+; reads on this install and what that mod reports for the player now. A read
+; of its own (slw_bridge.GetToggleInfo), asked for when the page comes up, on
+; Refresh and a few seconds after a click, so the switches never wait for the
+; calls into other mods made here.
+;
+; Format: "v=1|i=<key of the switch>,<mods>,<value>|..." (the modules'
+; editorInfo gives the last two). A switch whose mod is not installed has no
+; entry, the NPC switches have none, either field may be empty. Plain text: the
+; mod names are names, the values numbers and a few English words, as the rest
+; of the page's own text is. No comma or pipe in a mod name.
+; The version is the DLL's Toggles::kInfoVersion: bump both when a field changes.
+; ---------------------------------------------------------------------------
+
+String Function editorToggleInfo()
+	String s = "v=1"
+	If module_sla.isInterfaceActive()
+		s += "|i=module_sla_arousal," + module_sla.editorInfo(0)
+		s += "|i=module_sla_exposure," + module_sla.editorInfo(1)
+	EndIf
+	If module_apropos_two.isInterfaceActive()
+		s += "|i=module_apropos_two_wt," + module_apropos_two.editorInfo(-1)
+		s += "|i=icon.0," + module_apropos_two.editorInfo(0)
+		s += "|i=icon.1," + module_apropos_two.editorInfo(1)
+		s += "|i=icon.2," + module_apropos_two.editorInfo(2)
+	EndIf
+	If module_fhu.isInterfaceActive()
+		s += "|i=module_fhu_cum," + module_fhu.editorInfo(0)
+		s += "|i=module_fhu_cum_vaginal," + module_fhu.editorInfo(1)
+		s += "|i=module_fhu_cum_anal," + module_fhu.editorInfo(2)
+		s += "|i=module_fhu_cum_oral," + module_fhu.editorInfo(3)
+	EndIf
+	If module_mme.isInterfaceActive()
+		s += "|i=module_mme_milk," + module_mme.editorInfo(0)
+	EndIf
+	If module_mme.Plugin_MME
+		s += "|i=module_mme_lactacid," + module_mme.editorInfo(1)
+	EndIf
+	If module_paf.isInterfaceActive()
+		s += "|i=module_paf_pee," + module_paf.editorInfo(0)
+		s += "|i=module_paf_poo," + module_paf.editorInfo(1)
+	EndIf
+	If module_sunhelm.canShowNeed(0)
+		s += "|i=module_sh_food," + module_sunhelm.editorInfo(0)
+	EndIf
+	If module_sunhelm.canShowNeed(1)
+		s += "|i=module_sh_thirst," + module_sunhelm.editorInfo(1)
+	EndIf
+	If module_sunhelm.canShowNeed(2)
+		s += "|i=module_sh_cold," + module_sunhelm.editorInfo(2)
+	EndIf
+	If module_sunhelm.canShowNeed(3)
+		s += "|i=module_sh_fatigue," + module_sunhelm.editorInfo(3)
+	EndIf
+	If module_hygiene.Plugin_Bathing || module_hygiene.Plugin_DirtAndBlood
+		s += "|i=module_dirtiness," + module_hygiene.editorInfo(0)
+	EndIf
+	If module_hygiene.canShowWetness()
+		s += "|i=module_wetness," + module_hygiene.editorInfo(1)
+	EndIf
+	If module_hygiene.Plugin_JustBlood || module_hygiene.Plugin_DirtAndBlood
+		s += "|i=module_blood," + module_hygiene.editorInfo(2)
+	EndIf
+	If module_sph.canShowPubic()
+		s += "|i=module_sph_pubic," + module_sph.editorInfo(0)
+	EndIf
+	If module_sph.canShowArmpit()
+		s += "|i=module_sph_armpit," + module_sph.editorInfo(1)
+	EndIf
+	If module_sph.canShowHair()
+		s += "|i=module_yps_hair," + module_sph.editorInfo(2)
+	EndIf
+	If module_baby.isInterfaceActive()
+		s += "|i=module_baby_health," + module_baby.editorInfo()
+	EndIf
+	If module_stress.Module_Ready
+		s += "|i=module_saf_stress," + module_stress.editorInfo(0)
+		s += "|i=module_saf_fear," + module_stress.editorInfo(1)
+	EndIf
+	If module_stress.canShowModesty()
+		s += "|i=module_and_modesty," + module_stress.editorInfo(2)
+	EndIf
+	If module_health.Plugin_BladeBlunt
+		s += "|i=module_injuries," + module_health.editorInfo(0)
+	EndIf
+	If module_hygiene.Plugin_CombatWound
+		s += "|i=module_wounds," + module_hygiene.editorInfo(3)
+	EndIf
+	s += "|i=module_diseases," + module_health.editorInfo(1)
+	s += "|i=module_encumbered," + module_health.editorInfo(2)
+	If module_health.canShowCraving()
+		s += "|i=module_craving," + module_health.editorInfo(3)
+	EndIf
+	If module_slp.isInterfaceActive()
+		s += "|i=module_parasites_enabled," + module_slp.editorInfo(-1)
+		s += "|i=icon.3," + module_slp.editorInfo(0)
+		s += "|i=icon.4," + module_slp.editorInfo(1)
+		s += "|i=icon.5," + module_slp.editorInfo(2)
+	EndIf
+	If module_pregnancy.isInterfaceActive()
+		s += "|i=module_pregnancy_enabled," + module_pregnancy.editorSource(-1) + ","
+		; A pregnancy icon comes and goes with the state of up to five mods, so
+		; its value is what the bars hold: known only while the icon may show
+		slw_bars b = getBars()
+		Bool live = b && !slw_stopped && module_pregnancy_enabled && widget_controller && widget_controller.isLoaded()
+		Int index = 6
+		While index <= 17
+			String source = module_pregnancy.editorSource(index)
+			s += "|i=icon." + index + "," + source + ","
+			If source != "" && live && isGroupIconOn(index, False)
+				If b._getIconID(slwGetModName(), getGroupIconName(index)) >= 0
+					s += "active"
+				Else
+					s += "not active"
+				EndIf
+			EndIf
+			index += 1
+		EndWhile
+	EndIf
+	If module_defeat.isInterfaceActive()
+		s += "|i=module_defeat_enabled," + module_defeat.editorInfo()
+	EndIf
+	Return s
+EndFunction
+
 ; A switch of editorToggles by its key, which is the property's name. False for
 ; a key it does not know (a DLL newer than these scripts).
 Bool Function setToggleByKey(String toggleKey, Bool value)

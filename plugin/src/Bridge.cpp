@@ -8,7 +8,7 @@ namespace Bridge
 
 		constexpr auto kScript = "slw_bridge"sv;
 		constexpr auto kQueries = static_cast<std::size_t>(Query::kCount);
-		constexpr std::array<std::string_view, kQueries> kQueryFunctions{ "GetLayout"sv, "GetToggles"sv, "GetPresets"sv, "GetGeneral"sv, "GetMeters"sv, "GetNpc"sv, "GetBarIcons"sv };
+		constexpr std::array<std::string_view, kQueries> kQueryFunctions{ "GetLayout"sv, "GetToggles"sv, "GetPresets"sv, "GetGeneral"sv, "GetMeters"sv, "GetNpc"sv, "GetBarIcons"sv, "GetToggleInfo"sv };
 
 		struct Slot
 		{

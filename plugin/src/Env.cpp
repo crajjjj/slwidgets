@@ -25,6 +25,7 @@ namespace Env
 			"igEndCombo",
 			"igEndDisabled",
 			"igEndTooltip",
+			"igGetCursorPosX",
 			"igGetFontSize",
 			"igGetTime",
 			"igIndent",

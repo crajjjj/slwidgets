@@ -55,6 +55,15 @@ Event onWidgetStatusUpdate(slw_bars iBars, Actor target, Int slot)
 	endIf
 EndEvent
 
+; The Toggles page's note beside the switch: "<the mod read>,<whether its
+; weakened effect is on the player now>". Call only while isInterfaceActive().
+String Function editorInfo()
+	If PlayerRef.HasMagicEffect(_defeatWeakened)
+		Return "SexLab Defeat,active"
+	EndIf
+	Return "SexLab Defeat,not active"
+EndFunction
+
 Function _reloadDefeatIcons(slw_bars iBars)
 	if !isInterfaceActive()
 		return

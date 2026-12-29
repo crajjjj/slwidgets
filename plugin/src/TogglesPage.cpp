@@ -15,7 +15,9 @@ namespace Toggles
 		using PageCommon::Colored;
 
 		constexpr int    kVersion = 1;         // slw_config.editorToggles's "v="
+		constexpr int    kInfoVersion = 1;     // slw_config.editorToggleInfo's "v="
 		constexpr double kConfirmAfter = 1.5;  // seconds after a click before the list is read back
+		constexpr double kInfoAfter = 3.0;     // and before the notes are: the icons follow a click on the next update pass
 
 		enum class Kind
 		{
@@ -33,6 +35,23 @@ namespace Toggles
 			std::string help;   // translated
 			bool        on = false;
 			bool        installed = false;
+			std::string source;  // the notes beside it, from g_info: the mod its icon reads
+			std::string value;   // and what that mod reports for the player now
+		};
+
+		struct Info
+		{
+			std::string source;
+			std::string value;
+		};
+
+		// Where the two columns of notes start, measured: a label's width is not
+		// known before it is drawn, so each frame notes where its items ended and
+		// the next frame puts the columns past the widest.
+		struct Columns
+		{
+			float source = 0.0f;
+			float value = 0.0f;
 		};
 
 		std::mutex                              g_lock;
@@ -40,6 +59,11 @@ namespace Toggles
 		std::vector<Row>                        g_rows;
 		bool                                    g_have = false;
 		std::unordered_map<std::string, double> g_clickedAt;  // key -> time of its last click, until a read that saw it
+		std::unordered_map<std::string, Info>   g_info;       // lower-case key -> the notes beside that switch
+		double                                  g_infoAt = 0.0;     // read the notes again at this time; 0 = nothing owed
+		bool                                    g_infoFailed = false;  // the scripts have none to give (older than the DLL)
+		Columns                                 g_columns;   // in use this frame
+		Columns                                 g_measured;  // the widest ends seen this frame
 		bool                                    g_loggedFault = false;
 
 		// "v=1|s=<key>|h=<key>|t=<property>,<label key>,<help key>,<on>,<installed>|u=<the same fields>|..."
@@ -80,6 +104,80 @@ namespace Toggles
 			return true;
 		}
 
+		// "v=1|i=<key of the switch>,<mods>,<value>|...": the value may hold commas
+		bool ParseInfo(std::string_view a_text, std::unordered_map<std::string, Info>& a_out)
+		{
+			bool sawVersion = false;
+			for (const auto item : Text::Split(a_text, '|')) {
+				const auto eq = item.find('=');
+				if (eq == std::string_view::npos) {
+					continue;
+				}
+				const auto tag = item.substr(0, eq);
+				const auto value = item.substr(eq + 1);
+				if (tag == "v"sv) {
+					int version = 0;
+					if (!Text::ToInt(value, version) || version != kInfoVersion) {
+						return false;
+					}
+					sawVersion = true;
+				} else if (tag == "i"sv) {
+					const auto f = Text::Fields(value, 3);
+					if (f.size() == 3 && !f[0].empty()) {
+						// a string the scripts build can come back in another casing than
+						// the same key in the switch list
+						a_out[Text::Lower(f[0])] = { std::string{ f[1] }, std::string{ f[2] } };
+					}
+				}
+			}
+			return sawVersion;
+		}
+
+		void ApplyInfo()
+		{
+			for (auto& row : g_rows) {
+				row.source.clear();
+				row.value.clear();
+				if (row.key.empty() || !row.installed) {
+					continue;
+				}
+				if (const auto info = g_info.find(Text::Lower(row.key)); info != g_info.end()) {
+					row.source = info->second.source;
+					row.value = info->second.value;
+				}
+			}
+		}
+
+		// The notes' own read: when the page comes up, on Refresh, and some time
+		// after a click. No status line for it: the notes are an extra, and scripts
+		// older than the DLL have none to give (one warning in the log per ask).
+		void RequestInfo()
+		{
+			g_infoAt = 0.0;
+			Bridge::Request(Bridge::Query::ToggleInfo, true);
+		}
+
+		void ServeInfo(double a_now)
+		{
+			std::string text, error;
+			if (Bridge::Take(Bridge::Query::ToggleInfo, text, error)) {
+				std::unordered_map<std::string, Info> parsed;
+				g_infoFailed = !error.empty();
+				if (error.empty() && ParseInfo(text, parsed)) {
+					g_info = std::move(parsed);
+				} else {
+					g_info.clear();
+				}
+				ApplyInfo();
+			}
+			if (g_infoAt > 0.0 && a_now >= g_infoAt) {
+				g_infoAt = 0.0;
+				if (!g_infoFailed && !Bridge::Request(Bridge::Query::ToggleInfo, false)) {
+					g_infoAt = a_now + 1.0;  // one still out: ask again after it
+				}
+			}
+		}
+
 		void TakeAnswer()
 		{
 			std::string text;
@@ -111,8 +209,21 @@ namespace Toggles
 				}
 			}
 			g_rows = std::move(parsed);
+			ApplyInfo();
 			g_have = true;
 			g_page.SetStatus("Switches read.", false);
+		}
+
+		// Moves on along the line to a column: a_column from the window's left,
+		// never closer than one letter to the item just drawn. Notes where that
+		// item ended, for the next frame's column. Relative moves only: an offset
+		// from the window's edge would be off inside a group or a table.
+		void NextColumn(float a_column, float& a_measured)
+		{
+			Ui::SameLine(0.0f, 0.0f);
+			const float end = Ui::GetCursorPosX();
+			a_measured = std::max(a_measured, end);
+			Ui::SameLine(0.0f, std::max(a_column - end, Ui::GetFontSize()));
 		}
 
 		// a_groupOn: the switch of the group an Icon row belongs to
@@ -127,15 +238,27 @@ namespace Toggles
 				clicked = Ui::Checkbox(a_row.label.c_str(), &value);
 			}
 			PageCommon::Tooltip(tip);
+
+			// every row ends in the first column, drawn or empty, so the columns
+			// are measured before the notes arrive and do not jump when they do
+			NextColumn(g_columns.source, g_measured.source);
 			if (!a_row.installed) {
-				if (a_row.kind == Kind::Toggle) {  // its icons are greyed out with it
-					Ui::SameLine(0.0f, -1.0f);
-					Colored(PageCommon::kHint, "(not installed)");
-				}
-			} else if (clicked) {
+				// its icons are greyed out with it
+				Colored(PageCommon::kHint, a_row.kind == Kind::Toggle ? "(not installed)" : "");
+				return;
+			}
+			Colored(PageCommon::kHint, a_row.source.c_str());
+			if (!a_row.value.empty()) {
+				// only a mod's name that a value follows counts for the second column: a
+				// group's switch lists every mod found and has no value
+				NextColumn(g_columns.value, g_measured.value);
+				Ui::TextUnformatted(a_row.value.c_str());
+			}
+			if (clicked) {
 				a_row.on = value;
 				g_clickedAt[a_row.key] = a_now;
 				g_page.ConfirmAt(a_now + kConfirmAfter);
+				g_infoAt = a_now + kInfoAfter;
 				Bridge::SetToggle(a_row.key, value);
 			}
 		}
@@ -144,6 +267,9 @@ namespace Toggles
 		{
 			std::optional<PageCommon::IndentScope> indent;  // the switches of a group
 			bool                                   groupOn = true;
+			const float                            gap = Ui::GetFontSize() * 1.5f;
+			g_columns = { g_measured.source + gap, g_measured.value + gap };
+			g_measured = {};
 			for (std::size_t i = 0; i < g_rows.size(); ++i) {
 				auto& row = g_rows[i];
 				if (row.kind == Kind::Section || row.kind == Kind::Group) {
@@ -183,9 +309,13 @@ namespace Toggles
 			if (g_page.BeginFrame(now)) {
 				// the page just came up (or came back): the MCM or a preset may have changed a switch meanwhile
 				g_have = false;
+				RequestInfo();
 			}
 			TakeAnswer();
-			g_page.DrawStatusLine(now);
+			ServeInfo(now);
+			if (g_page.DrawStatusLine(now)) {
+				RequestInfo();
+			}
 
 			if (g_have) {
 				DrawRows(now);
@@ -193,6 +323,7 @@ namespace Toggles
 				Ui::Separator();
 			}
 			Colored(PageCommon::kHint, "The player's icons, and below them the single icons of all tracked NPCs. A switch applies within a second or two, while this menu stays open. The switches of one NPC are on the NPC Tracking page, the meter switches on the Meters page.");
+			Colored(PageCommon::kHint, "Beside a switch: the mod its icon reads on this install, and what that mod reports for the player now. Refresh reads it again.");
 			g_page.ServeConfirm(now, false);
 		} catch (const std::exception& e) {
 			if (!g_loggedFault) {
@@ -213,6 +344,9 @@ namespace Toggles
 		g_have = false;
 		g_rows.clear();
 		g_clickedAt.clear();
+		g_info.clear();
+		g_infoAt = 0.0;
+		g_infoFailed = false;
 		g_page.Reset();
 	}
 }

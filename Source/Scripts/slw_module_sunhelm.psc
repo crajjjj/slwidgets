@@ -415,7 +415,13 @@ EndFunction
 Int Function _source(Int need)
 	If !_switchOn(need)
 		Return 0
-	ElseIf _sunHelmRuns(need)
+	EndIf
+	Return _sourceNow(need)
+EndFunction
+
+; The same, whatever the need's switch says
+Int Function _sourceNow(Int need)
+	If _sunHelmRuns(need)
 		Return 1
 	ElseIf _survivalRuns(need)
 		Return 2
@@ -429,6 +435,44 @@ Int Function _source(Int need)
 		Return 4
 	EndIf
 	Return 0
+EndFunction
+
+; The Toggles page's note beside a need's switch: "<the mod read>,<the
+; player's level now>", a percent where the mod has one. A need no mod runs
+; now names the mod that would. Call only while canShowNeed(need).
+String Function editorInfo(Int need)
+	Int src = _sourceNow(need)
+	If src == 0
+		If Module_Ready
+			Return "SunHelm,not running"
+		ElseIf Plugin_Survival && need != 1 && _survivalModeOn()
+			Return _sourceName(2) + ",not running"
+		ElseIf need != 2 && _iNeedOn()
+			Return "iNeed,not running"
+		ElseIf need != 2 && _rndOn()
+			Return _sourceName(4) + ",not running"
+		EndIf
+		Return ","
+	ElseIf src <= 2
+		Return _sourceName(src) + "," + _percent(need, src) + "%"
+	EndIf
+	Return _sourceName(src) + ",stage " + _stage(need, src) + "/8"
+EndFunction
+
+String Function _sourceName(Int src)
+	If src == 1
+		Return "SunHelm"
+	ElseIf src == 2
+		If Plugin_SurvivalImproved
+			Return "Survival Mode Improved"
+		EndIf
+		Return "Survival Mode"
+	ElseIf src == 3
+		Return "iNeed"
+	ElseIf src == 4
+		Return "Realistic Needs and Diseases"
+	EndIf
+	Return "Frostfall"
 EndFunction
 
 ; The icon's stage, 0-8, from the mod _source named

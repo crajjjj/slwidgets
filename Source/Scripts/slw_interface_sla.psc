@@ -28,9 +28,14 @@ Int Function getArousalPercent(Faction arousalFaction, Quest sla, Actor act) glo
 EndFunction
 
 Int Function getExposureLevel(Faction exposureFaction, Quest sla, Actor akTarget) Global
+	return percentToState9NotStrict(getExposurePercent(exposureFaction, sla, akTarget))
+EndFunction
+
+; Exposure 0-100, the number behind the exposure icon's stage.
+Int Function getExposurePercent(Faction exposureFaction, Quest sla, Actor akTarget) Global
 	Int exposure = akTarget.GetFactionRank(exposureFaction)
 	If (exposure < 0)
 		exposure = (sla as slaFrameworkScr).GetActorExposure(akTarget)
 	EndIf
-	return percentToState9NotStrict(exposure)
+	return exposure
 EndFunction

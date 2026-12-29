@@ -289,6 +289,34 @@ Int Function getHairStage()
 	Return 8             ; mid-thigh to past the floor
 EndFunction
 
+; The Toggles page's note beside a switch: "<the mod read>,<the player's
+; stage now>", the mod being the one the stage getters ask. what: 0 pubic,
+; 1 armpit, 2 head hair. Call only while that icon's canShow is true.
+String Function editorInfo(Int what)
+	String source = "YPS Immersive Fashion"
+	Int stage = -1
+	Int last = 8
+	If what == 0
+		If Module_Ready
+			source = "Skyrim Pubic Hair"
+		EndIf
+		stage = getPubicStage()
+		last = 5
+	ElseIf what == 1
+		If Module_Ready && (!(Plugin_YPS && slw_interface_yps.isArmpitOn(_ypsMain)) || slw_interface_sph.areArmpitsOn(_sphMain))
+			source = "Skyrim Pubic Hair"
+		EndIf
+		stage = getArmpitStage()
+		last = 6
+	Else
+		stage = getHairStage()
+	EndIf
+	If stage < 0
+		Return source + ","
+	EndIf
+	Return source + ",stage " + stage + "/" + last
+EndFunction
+
 ; The globals change only when SPH's menus open, so a fallback to them is a
 ; frozen icon: worth one line in the log
 Function _logFallback()

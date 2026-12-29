@@ -17,6 +17,7 @@ namespace Bridge
 		Meters,   // slw_bridge.GetMeters: the Meters page's rows
 		Npc,      // slw_bridge.GetNpc: the NPC Tracking page's rows
 		BarIcons,  // slw_bridge.GetBarIcons: the icons of the player bars (slw_widget_controller.editorBarIcons)
+		ToggleInfo,  // slw_bridge.GetToggleInfo: the mod and value beside each switch (slw_config.editorToggleInfo)
 		kCount
 	};
 

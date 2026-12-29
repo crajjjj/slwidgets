@@ -207,6 +207,29 @@ so a changed page list needs no save migration. Pages, in menu order:
   Since 4.0.3 the three groups with one switch for several icons (Apropos2
   wear and tear, parasites, pregnancy) list their single icons below it, and a
   last section holds the same 18 switches once for all tracked NPCs.
+  Since 4.0.7 two columns of notes sit beside each player switch (the user:
+  "near the toggle - show source mod and value if possible"): the mod its
+  icon reads on this install (several can feed one icon: `Bathing in Skyrim +
+  Dirt and Blood`, the need mod that runs a need now) and what that mod
+  reports for the player now (a percent where the mod has one, else
+  `stage 3/8`, a count, or a word). They are a read of their own,
+  `slw_bridge.GetToggleInfo` -> `slw_config.editorToggleInfo`
+  (`v=1|i=<switch key>,<mods>,<value>`, `Toggles::kInfoVersion`), asked for
+  when the page comes up, on Refresh and 3 s after a click, since it calls
+  into every mod and the switch list must not wait for that. Each module
+  answers for its own icons with `editorInfo(what)` returning
+  `"<mods>,<value>"`, built from the getters the icons use, so a new icon
+  needs a branch there and a line in `editorToggleInfo`, and no DLL change.
+  The pregnancy icons answer `active` / `not active` from what the bars hold
+  (`slw_bars._getIconID`), only while the group and the icon are switched on:
+  up to five mods decide each, and their logic is not copied
+  (`slw_module_pregnancy.editorSource` names which can, keep it in step with
+  the `handle*` functions). NPC switches get no notes. Scripts older than
+  the DLL have no `GetToggleInfo`: `Refusal` turns the call down, the columns
+  stay empty and the switches work. The columns are placed by measuring
+  (`NextColumn`: where each label ended last frame, through
+  `igGetCursorPosX`), with relative `SameLine` moves only, since no ImGui
+  struct may be read to compute a text width.
 - **Positions** (3.1.0, `PositionsPage.cpp`): sliders for X, Y, size and
   orientation of iWant's player bars 0-3, X, Y and spacing of the NPC cluster,
   X, Y and scale of the meter stack, the NPC layout reset. The MCM's sliders for

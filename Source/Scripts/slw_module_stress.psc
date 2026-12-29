@@ -284,6 +284,20 @@ Int Function getStressPercent()
 	Return clampInt(_stressTotal.GetValue() as Int, 0, 100)
 EndFunction
 
+; The Toggles page's note beside a switch: "<the mod read>,<the player's
+; level now>". what: 0 stress, 1 fear (both only while Module_Ready), 2
+; modesty (only while canShowModesty()).
+String Function editorInfo(Int what)
+	If what == 0
+		Return "Stress and Fear," + getStressPercent() + "%"
+	ElseIf what == 1
+		Return "Stress and Fear," + countText(_cachedPhobiaCount(PlayerRef), "phobia", "phobias")
+	ElseIf getModestyRules() == 2
+		Return "Advanced Nudity Detection,top " + getModestyStage(1, PlayerRef) + "/4 bottom " + getModestyStage(2, PlayerRef) + "/4"
+	EndIf
+	Return "Advanced Nudity Detection,stage " + getModestyStage(0, PlayerRef) + "/7"
+EndFunction
+
 ; real time restarts at every game launch: a stamp from before a load is stale
 Int Function _cachedPhobiaCount(Actor target)
 	Float now = Utility.GetCurrentRealTime()

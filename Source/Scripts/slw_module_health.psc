@@ -433,6 +433,47 @@ Int Function _cachedDiseaseStage(Actor target)
 	Return _diseaseCached
 EndFunction
 
+; The Toggles page's note beside a switch: "<the mods read>,<the player's
+; level now>". what: 0 injuries (only while Plugin_BladeBlunt), 1 diseases,
+; 2 carried weight, 3 craving (only while canShowCraving()).
+String Function editorInfo(Int what)
+	Int stage = 0
+	If what == 0
+		stage = getInjuryStage(PlayerRef)
+		If stage == 1
+			Return "Blade and Blunt,minor"
+		ElseIf stage == 2
+			Return "Blade and Blunt,major"
+		ElseIf stage == 3
+			Return "Blade and Blunt,critical"
+		EndIf
+		Return "Blade and Blunt,none"
+	ElseIf what == 1
+		String source = "Skyrim"
+		If Plugin_SunHelmDiseases
+			source = addSource(source, "SunHelm Diseases")
+		EndIf
+		If Plugin_RND
+			source = addSource(source, "Realistic Needs and Diseases")
+		EndIf
+		If Plugin_INeed
+			source = addSource(source, "iNeed")
+		EndIf
+		stage = _cachedDiseaseStage(PlayerRef)
+		If stage == 0
+			Return source + ",healthy"
+		EndIf
+		Return source + ",stage " + stage + "/3"
+	ElseIf what == 2
+		Return "Skyrim," + (PlayerRef.GetActorValue("InventoryWeight") as Int) + "/" + (PlayerRef.GetActorValue("CarryWeight") as Int)
+	EndIf
+	stage = getCravingTier()
+	If stage == 0
+		Return "SexLab Survival,not addicted"
+	EndIf
+	Return "SexLab Survival,tier " + stage + " hunger " + getCravingStage() + "/4"
+EndFunction
+
 ; 0 unhurt, 1 minor, 2 major, 3 critical: the worst injury spell held
 Int Function getInjuryStage(Actor target)
 	If !Plugin_BladeBlunt

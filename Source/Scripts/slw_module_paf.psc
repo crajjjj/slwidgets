@@ -183,6 +183,31 @@ Int Function getPoopLevel()
 	return 0
 EndFunction
 
+; The Toggles page's note beside a switch: "<the mod read>,<the player's
+; stage now>", the mod being the one getPeeLevel and getPoopLevel ask.
+; what: 0 pee, 1 poop.
+String Function editorInfo(Int what)
+	String source = ""
+	If paf
+		source = "Pee and Fart"
+	ElseIf pno
+		source = "Private Needs - Orgasm"
+	ElseIf mnd
+		source = "MiniNeeds"
+	ElseIf apb && apbm
+		If what == 1
+			Return "Alive Peeing,pee only"
+		EndIf
+		source = "Alive Peeing"
+	Else
+		Return ","
+	EndIf
+	If what == 1
+		Return source + ",stage " + getPoopLevel() + "/4"
+	EndIf
+	Return source + ",stage " + getPeeLevel() + "/4"
+EndFunction
+
 
 
 Function _loadPeeIcons(slw_bars iBars)

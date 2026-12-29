@@ -414,6 +414,12 @@ Added in 2.3.0, never run in game when written. Set the update interval to 60 s 
 | 22.9 | P1 | Two tracked NPCs with the same pregnancy icon as the player; switch it off in the NPC section | Gone from both NPCs, still on the player; the player's switch does not touch the NPCs | _npcIconsOff |
 | 22.10 | P1 | Switch two icons off, save the game and a settings preset, switch them on, load the preset; then load a preset saved before 4.0.3 | Off again after the first load; the older preset changes nothing about them; Default switches the player's back on | loadSettingsPreset |
 | 22.11 | P2 | Stop tracking an NPC who carries soul gems, track them again | The gems icon is back with the next update | slw_module_pregnancy.onWidgetReload |
+| 22.12 | P0 | Open the Toggles page with a game loaded (4.0.7) | Beside every installed player switch: the mod its icon reads, then the player's value now, in two aligned columns that do not jump; uninstalled ones say "(not installed)" in the first column; the NPC section has no notes; no Papyrus errors | slw_config.editorToggleInfo, the modules' editorInfo, TogglesPage NextColumn |
+| 22.13 | P0 | Compare each value with the icon on the HUD and the mod's own readout (arousal, milk, a need, dirt) | The same number or the stage the icon shows; change it in game (eat, bathe), reopen the page or press Refresh: the value follows | editorInfo |
+| 22.14 | P1 | Two mods feeding one icon (Bathing in Skyrim and Dirt and Blood; SunHelm with Survival Mode; SPH with YPS) | Dirt and blood name both; a need names the one mod that runs it now, "not running" when its mod has the need stopped; pubic hair names SPH, YPS only where SPH does not run it | slw_module_sunhelm._sourceNow, slw_module_hygiene / slw_module_sph editorInfo |
+| 22.15 | P1 | Pregnancy and parasite icons: one showing, one not, one switched off | "active" beside the one on the bar, "not active" beside the other, no value beside the one switched off or with the group off; parasites say "infected" / "not infected" whatever their switch | editorToggleInfo, slw_bars._getIconID |
+| 22.16 | P1 | Click a switch, watch its row for a few seconds | The switch stays as clicked, the notes stay in place and are read again about 3 s later (a pregnancy icon switched off loses its value) | TogglesPage ServeInfo, kInfoAfter |
+| 22.17 | P1 | New DLL with the scripts of 4.0.6 | The switches work, no notes, one "GetToggleInfo was not called" warning per page open in SLWidgetsMenu.log, no crash | Bridge Refusal |
 
 ## 23. Presets page and layout in presets (3.2.0)
 

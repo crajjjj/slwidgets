@@ -196,13 +196,40 @@ Int Function getMilkPercentFor(Actor a)
 EndFunction
 
 Int Function getLactacidLevel(Actor a)
+		return percentToState9NotStrict(getLactacidPercent(a))
+EndFunction
+
+; Milk Mod Economy only: call while Plugin_MME
+Int Function getLactacidPercent(Actor a)
 		float lactCur = MME_Storage.getLactacidCurrent(a)
 		float lactMax = MME_Storage.getLactacidMaximum(a)
 		if lactMax <= 0
 			lactMax = 1
 		endif
-		Int lactacidLevel = ((lactCur / lactMax) * 100) as Int
-		return percentToState9NotStrict(lactacidLevel)
+		return ((lactCur / lactMax) * 100) as Int
+EndFunction
+
+; The Toggles page's note beside a switch: "<the mods read>,<the player's
+; level now>". what: 0 milk (every milk mod found adds to it), 1 lactacid
+; (call only while Plugin_MME).
+String Function editorInfo(Int what)
+	If what == 1
+		Return "Milk Mod Economy," + getLactacidPercent(PlayerRef) + "%"
+	EndIf
+	String source = ""
+	If Plugin_MME
+		source = addSource(source, "Milk Mod Economy")
+	EndIf
+	If Plugin_SGO4
+		source = addSource(source, "Soulgem Oven")
+	EndIf
+	If Plugin_MAL
+		source = addSource(source, "Mammaries And Lactation")
+	EndIf
+	If Plugin_OMania
+		source = addSource(source, "OMania")
+	EndIf
+	Return source + "," + getMilkPercentFor(PlayerRef) + "%"
 EndFunction
 
 

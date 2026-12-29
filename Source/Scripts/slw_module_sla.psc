@@ -125,6 +125,16 @@ Int Function getArousalPercentFor(Actor target)
 	Return getArousalPercent(pArousalFaction, sla, target)
 EndFunction
 
+; The Toggles page's note beside a switch: "<the mod read>,<what it reports
+; for the player now>". what: 0 arousal, 1 exposure. Call only while
+; isInterfaceActive().
+String Function editorInfo(Int what)
+	If what == 1
+		Return "SexLab Aroused," + getExposurePercent(pExposureFaction, sla, PlayerRef) + "%"
+	EndIf
+	Return "SexLab Aroused," + getArousalPercentFor(PlayerRef) + "%"
+EndFunction
+
 Function _loadArousedIcons(slw_bars iBars, Int slot)
 	String[] s = new String[9]
 	String[] d = new String[9]

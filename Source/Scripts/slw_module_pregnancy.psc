@@ -820,6 +820,95 @@ Function _want(Int slot, Int icon)
 	_pass_want[slot] = Math.LogicalOr(_pass_want[slot], icon)
 EndFunction
 
+; The cycle mod _reloadPregnancyIcons hands the actor to, one at most: 0 none,
+; 1 Fertility Mode Reloaded, 2 FM3 Fixes and Tweaks, 3 Fertility Mode, 4 Hentai
+; Pregnancy, 5 BeeingFemale
+Int Function _cycleMod()
+	If Plugin_FMReloaded
+		Return 1
+	ElseIf Plugin_FM3Tweaks
+		Return 2
+	ElseIf Plugin_FertilityMode3
+		Return 3
+	ElseIf Plugin_HentaiPregnancy
+		Return 4
+	ElseIf Plugin_BeeingFemale
+		Return 5
+	EndIf
+	Return 0
+EndFunction
+
+String Function _cycleName(Int cycle)
+	If cycle == 1
+		Return "Fertility Mode Reloaded"
+	ElseIf cycle == 2
+		Return "Fertility Mode Fixes and Tweaks"
+	ElseIf cycle == 3
+		Return "Fertility Mode"
+	ElseIf cycle == 4
+		Return "Hentai Pregnancy"
+	EndIf
+	Return "BeeingFemale"
+EndFunction
+
+; Whether that cycle mod's handler can bring this icon up (slw_config's icon
+; numbers: 6 basic, 7-9 trimesters, 10 cum, 11 ovulation, 12 fetus, 15 chaurus
+; eggs). Keep in step with the handle* functions.
+Bool Function _cycleDrives(Int cycle, Int index)
+	If index == 6
+		Return cycle == 5
+	ElseIf index >= 7 && index <= 9
+		Return cycle != 4
+	ElseIf index == 10
+		Return cycle >= 3
+	ElseIf index == 11
+		Return true
+	ElseIf index == 12
+		Return cycle == 4
+	ElseIf index == 15
+		Return cycle == 5
+	EndIf
+	Return false
+EndFunction
+
+; The Toggles page's note beside a switch: the mods found here that can bring
+; a pregnancy icon up, "A + B". index is slw_config's icon number (6 basic to
+; 17 gems), anything else the group's switch: every pregnancy mod found.
+; Keep in step with _reloadPregnancyIcons and the handle* functions.
+String Function editorSource(Int index)
+	Bool all = index < 6 || index > 17
+	Int cycle = _cycleMod()
+	String s = ""
+	If Plugin_OMania && (all || (index >= 7 && index <= 10) || (index >= 13 && index <= 16))
+		s = addSource(s, "OMania")
+	EndIf
+	If cycle > 0 && (all || _cycleDrives(cycle, index))
+		s = addSource(s, _cycleName(cycle))
+	EndIf
+	If Plugin_SGO4 && (all || index == 17)
+		s = addSource(s, "Soulgem Oven")
+	EndIf
+	If Plugin_EggFactory && (all || index == 13)
+		s = addSource(s, "Egg Factory")
+	EndIf
+	If Plugin_EstrusUnified && (all || (index >= 14 && index <= 16))
+		s = addSource(s, "Estrus Unified")
+	EndIf
+	If Plugin_EstrusChaurus && (all || index == 15)
+		s = addSource(s, "Estrus Chaurus")
+	EndIf
+	If Plugin_EstrusSpider && (all || index == 14)
+		s = addSource(s, "Estrus Spider")
+	EndIf
+	If Plugin_EstrusDwemer && (all || index == 16)
+		s = addSource(s, "Estrus Dwemer")
+	EndIf
+	If Plugin_CurseOfLife && (all || (index >= 13 && index <= 15))
+		s = addSource(s, "Curse of Life")
+	EndIf
+	Return s
+EndFunction
+
 ; Each shared icon is loaded while any mod wants it (every pass, as the
 ; handlers always did, so an icon dropped elsewhere comes back) and released
 ; once no mod does. A release only follows a pass that left the icon loaded,
