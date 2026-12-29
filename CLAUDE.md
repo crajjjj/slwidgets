@@ -665,7 +665,25 @@ before it fades it in.
   in the co-save, so from the second 4.0.0 load on the session may already
   run when the load handler gets there. `gameLoad` keeps it when the engine
   has a bar 0 (`_engineFilled`; the DLL empties the engine on `kPreLoadGame`).
-  `startUpdates` keeps `_sessionOwed` then too. An NPC slot's icon is loaded straight into its bars
+  `startUpdates` keeps `_sessionOwed` then too.
+- **Only iWant's reset event starts a session over (4.0.7).** A second
+  `_startSession` without a stage wipe forgets every widget id and leaves the
+  first HUD on screen for good, under the new one (unchecked meters "stay").
+  Three rules keep that from happening, all in `slw_bars`:
+  `gameLoad` also keeps a session whose start is under way (`_starting`, set
+  before the engine is filled; until 4.0.7 it reset `_found` on that live
+  session and the probe restarted it by form ten seconds later, on every
+  iWant that answers no ping). `gameLoad` sends no ping: 1.35 answers at
+  once, before its stage of this load is up (seen on nefaram 2026-12-29, two
+  "Bars: ready" one second apart), and stock iWant's load calls do not wait
+  for the stage (`SKI_WidgetBase.Ready` returns `_initialized`), so a call
+  sent then is lost and its caller polls 300 s. And the probe and the ping
+  answer return when `isReady()`. With the registration already in the save
+  (`_listens`) the probe gives the reset event `RESET_WAIT_PROBES` rounds
+  (30 s) before it looks by form; a first run looks after 10 s. The log names
+  every start that is not the reset event's ("found by form", "answered the
+  ping").
+- An NPC slot's icon is loaded straight into its bars
   (`loadIconInBar`); `_reconcileNpcBars` runs on reloads only.
 - **Icon moves stick** now: `MoveIcon` records a pin (name -> bar, seat),
   `slw_bars._pins` keeps the string in the save. A pinned seat whose icon is

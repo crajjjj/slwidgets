@@ -48,6 +48,18 @@ Bool _pumpAgain = False
 Int _probes = 0
 ; the player has been told this load that the bars cannot start
 Bool _told = False
+; True from _startSession's first line until the engine holds the session's
+; bars. Until then the engine still reads as empty, and gameLoad would take
+; the session for the save's dead one.
+Bool _starting = False
+; This script has been registered for iWant's reset event in an earlier load.
+; SKSE keeps the registration in its co-save, so the event of a later load
+; cannot be missed.
+Bool _listens = False
+; this load began with the registration in place: the probe gives the reset
+; event RESET_WAIT_PROBES rounds before it looks for iWant Widgets itself
+Bool _waitForReset = False
+Int Property RESET_WAIT_PROBES = 3 AutoReadOnly Hidden
 
 ; ---------------------------------------------------------------------------
 ; Session
@@ -84,9 +96,17 @@ EndEvent
 ; session stays: starting over would forget its widgets and leave them on
 ; screen under a second set.
 Function gameLoad()
+	; read in one go, before the first call out lets another thread in
 	Int gen = _gen
-	Bool live = hasEngine() && _engineFilled()
-	; _gen moves when a session starts during the calls above
+	Bool starting = _starting
+	Bool listened = _listens
+	; A session whose start is under way has not filled the engine yet, and
+	; one that starts during the calls below moves _gen. Until 4.0.7 the first
+	; of the two was taken for dead: _found went back to False on a live
+	; session, and the probe started it over ten seconds later with its
+	; widgets still on screen (an iWant Widgets that answers no ping; 1.35's
+	; answer started it over at once, before anything was drawn).
+	Bool live = starting || (hasEngine() && _engineFilled())
 	If !live && gen == _gen
 		_gen += 1
 		_ready = False
@@ -96,15 +116,22 @@ Function gameLoad()
 	EndIf
 	_probes = 0
 	_told = False
+	_waitForReset = listened
 	_ensureArrays()
 	RegisterForModEvent("iWantWidgetsReset", "OniWantWidgetsReset")
 	RegisterForModEvent("iWantWidgetsPingResponse", "OniWantWidgetsPingResponse")
+	_listens = True
 	_registerKeys()
 	If _found
 		Return
 	EndIf
-	SendModEvent("iWantWidgetsPing", "SLWidgetsBars", 1.0)
-	; the reset event can be sent before this registered for it
+	; No ping from here (until 4.0.7 there was one). iWant Widgets 1.35 answers
+	; a ping at once, before its stage of this load is up, and its load calls
+	; do not wait for the stage either (SkyUI's Ready stays True after the
+	; first start): a widget call sent then is lost and its caller waits five
+	; minutes for the answer, with no icons. The reset event is sent when the
+	; stage is up, so it starts the session; the probe is for a load in which
+	; it went out before this script had registered for it.
 	RegisterForSingleUpdate(10.0)
 EndFunction
 
@@ -144,11 +171,23 @@ EndFunction
 ; The probe behind the reset event: iWant Widgets 1.35 answers a ping, and any
 ; edition can be found by form. Ends when the widgets are found, or after
 ; three minutes without them (not installed); the next load tries again.
+; It never starts a session over: only iWant's reset empties the stage, and a
+; second start without one leaves the first one's widgets on screen for good.
 Event OnUpdate()
 	If _found
 		Return
 	EndIf
 	_probes += 1
+	If isReady()
+		_found = True
+		Return
+	EndIf
+	If _waitForReset && _probes < RESET_WAIT_PROBES
+		; the reset event of this load is still to come: looking for iWant
+		; Widgets now would start the session before its stage is up
+		RegisterForSingleUpdate(10.0)
+		Return
+	EndIf
 	iWant_Widgets w = _findWidgets()
 	If _found
 		; it announced itself during the search
@@ -171,13 +210,22 @@ Event OnUpdate()
 EndEvent
 
 Event OniWantWidgetsPingResponse(String eventName, String strArg, Float numArg, Form sender)
-	If strArg == "SLWidgetsBars" && !_found
-		iWant_Widgets w = sender As iWant_Widgets
-		If w
-			_found = True
-			iWidgets = w
-			_startSession()
-		EndIf
+	If strArg != "SLWidgetsBars" || _found
+		Return
+	EndIf
+	; as in the probe: a session that is up is not started over
+	Bool up = isReady()
+	; _found once more, a session can have started during the call above
+	If up || _found
+		_found = True
+		Return
+	EndIf
+	iWant_Widgets w = sender As iWant_Widgets
+	If w
+		_found = True
+		iWidgets = w
+		WriteLog("Bars: iWant Widgets answered the ping")
+		_startSession()
 	EndIf
 EndEvent
 
@@ -204,6 +252,7 @@ Function _startSession()
 	_gen += 1
 	_found = True
 	_ready = False
+	_starting = True
 	_pumping = False
 	_pumpAgain = False
 	_ensureArrays()
@@ -215,6 +264,7 @@ Function _startSession()
 		_pushBar(bar)
 		bar += 1
 	EndWhile
+	_starting = False
 	_ready = True
 	WriteLog("Bars: ready")
 	If config && config.widget_controller
