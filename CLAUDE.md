@@ -189,6 +189,18 @@ so a changed page list needs no save migration. Pages, in menu order:
   (`slw_bridge.SetMenuReport` -> `slw_config.skseMenuReport`, 1 up, 2 the
   framework lacks a probed export), so the MCM's status line can say the
   framework is too old rather than OK.
+- **Never hand `DispatchStaticCall` a call the VM cannot run** (4.0.7,
+  `Bridge.cpp` `Refusal`). The game's dispatch looks the function up and
+  uses the result unchecked (SkyrimSE.exe 1.6.1170, Address Library
+  104802 + 0xAE, read from the 1.7.104 exe), so it crashes instead of
+  returning false when the script has no such function, or when the script
+  failed to link: the type lookup (VM vfunc 9) refuses a failed script
+  once, keeps it as "linked invalid" and answers true from then on. A
+  broken install (a missing or mixed `slw_*.pex`) so passed the first call
+  and crashed on the next one, as in a Nexus crash log of 2026-12-29
+  (`SetMenuReport`, second load of a session, DLL 4.0.2 or later). `Refusal`
+  checks the type is linked valid and holds the global function first; a
+  refused call is one warning in `SLWidgetsMenu.log`.
 
 - **Toggles** (3.2.0, `TogglesPage.cpp`): the player icon switches, grouped by
   mod, greyed while the mod is not installed. The MCM's Toggles page is gone.

@@ -75,6 +75,34 @@ namespace Bridge
 		bool              Arg(bool a_value) { return a_value; }
 		RE::BSFixedString Arg(const std::string& a_value) { return RE::BSFixedString{ a_value }; }
 
+		// Why the VM cannot run a_script.a_function now; nullptr when it can.
+		// DispatchStaticCall must not be the one to find out. The game looks the
+		// function up and uses the result unchecked (SkyrimSE.exe 1.6.1170,
+		// Address Library 104802 + 0xAE), so a function the script lacks is a
+		// crash, not a false. So is a script that failed to link, from the second
+		// call on: the type lookup refuses it once, keeps it as "linked invalid"
+		// and answers yes afterwards (a Nexus crash log of 2026-12-29, in
+		// SetMenuReport on the second load of a session).
+		const char* Refusal(RE::BSScript::Internal::VirtualMachine* a_vm, const RE::BSFixedString& a_script, const RE::BSFixedString& a_function)
+		{
+			using State = RE::BSScript::ObjectTypeInfo::LinkValidState;
+
+			RE::BSTSmartPointer<RE::BSScript::ObjectTypeInfo> type;
+			if (!a_vm->GetScriptObjectType1(a_script, type) || !type) {
+				return "slw_bridge.pex is missing or did not load (Papyrus.0.log names the script it could not find)";
+			}
+			if (type->linkedValid != State::kLinkedValid) {
+				return "slw_bridge did not link: a script it uses is missing or from another build (Papyrus.0.log names it)";
+			}
+			const auto* functions = type->GetGlobalFuncIter();
+			for (std::uint32_t i = 0; i < type->GetNumGlobalFuncs(); ++i) {
+				if (functions[i].func && functions[i].func->GetName() == a_function) {
+					return nullptr;
+				}
+			}
+			return "slw_bridge.pex has no such function: it is from another SL Widgets build";
+		}
+
 		// Queues one static call of slw_bridge on the game thread. With a_query,
 		// its answer is delivered to that query, a failure as its error. The
 		// argument object is never deleted here: who owns it after the call is not
@@ -98,15 +126,21 @@ namespace Bridge
 					}
 					return;
 				}
-				RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
-				if (a_query) {
-					callback.reset(new StringResult(*a_query, generation));
+				const RE::BSFixedString script{ kScript };
+				const RE::BSFixedString function{ a_function };
+				const char*             refusal = Refusal(vm, script, function);
+				if (!refusal) {
+					RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
+					if (a_query) {
+						callback.reset(new StringResult(*a_query, generation));
+					}
+					auto* args = RE::MakeFunctionArguments(Arg(a_args)...);
+					if (vm->DispatchStaticCall(script, function, args, callback)) {
+						return;
+					}
+					refusal = "the VM refused the call";
 				}
-				auto* args = RE::MakeFunctionArguments(Arg(a_args)...);
-				if (vm->DispatchStaticCall(RE::BSFixedString{ kScript }, RE::BSFixedString{ a_function }, args, callback)) {
-					return;
-				}
-				logger::warn("slw_bridge.{} was refused by the VM: slw_bridge.pex missing, or from another SL Widgets build", a_function);
+				logger::warn("slw_bridge.{} was not called: {}", a_function, refusal);
 				if (a_query) {
 					Deliver(*a_query, {}, "slw_bridge.pex did not answer: install the SL Widgets scripts of the same release as the DLL");
 				}
